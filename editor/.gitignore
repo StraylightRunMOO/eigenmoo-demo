@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# The repo-root .git/info/exclude ignores any "scripts" dir anywhere, so
+# force-track our build helpers.
+!scripts/
+!scripts/build.mjs
+!scripts/index-themes.mjs
+!scripts/extract_builtins.py

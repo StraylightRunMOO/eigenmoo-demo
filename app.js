@@ -1,93 +1,1350 @@
-import Ar from"./eigenmoo.js";var ie="LambdaCore-latest.db",bt=[{label:"Ultraminimal (bundled)",url:"Ultraminimal.db"},{label:"LambdaCore-latest (bundled)",url:ie},{label:"ToastStunt Minimal.db",url:"https://cdn.jsdelivr.net/gh/lisdude/toaststunt@master/Minimal.db"},{label:"ToastCore (jsDelivr)",url:"https://cdn.jsdelivr.net/gh/lisdude/toastcore@master/toastcore.db"}];function Yt(e){if(!e)return ie;e=e.trim();let t=e.match(/^gh:([^/]+)\/([^@/]+)@([^/]+)\/(.+)$/);return t?Ue(t[1],t[2],t[3],t[4]):(t=e.match(/^gh:([^/]+)\/([^/]+)\/(.+)$/),t?Ue(t[1],t[2],"HEAD",t[3]):(t=e.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^/]+)\/(.+)$/),t||(t=e.match(/^https?:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/),t)?Ue(t[1],t[2],t[3],t[4]):e))}function Ue(e,t,n,o){return`https://cdn.jsdelivr.net/gh/${e}/${t}@${n}/${o}`}var tr="eigenmoo",pt="fs",Vt="eigenmoo",pe=1;function he(e){let t=e||ie,n=2166136261;for(let r=0;r<t.length;r++)n=Math.imul(n^t.charCodeAt(r),16777619);return t.replace(/[^a-zA-Z0-9._-]+/g,"_").slice(0,80)+"_"+(n>>>0).toString(16)}function $t(e){if(!e)return null;try{return JSON.parse(new TextDecoder().decode(e))}catch{return null}}function qt(e){return!!(e&&e.gen===pe)}function Ne(e){return console.info("[eigenmoo] skip persist snapshot gen",e&&e.gen,"want",pe),null}function Jt(){return{available:typeof navigator<"u"&&!!navigator.storage,async load(e){let t=he(e);if(typeof navigator<"u"&&navigator.storage?.getDirectory)try{return await nr(t)}catch{}if(typeof indexedDB<"u")try{return await cr(t)}catch{}return null},async save(e){let t=he(e.url);if(typeof navigator<"u"&&navigator.storage?.getDirectory)try{return await rr(t,e),"opfs"}catch{}if(typeof indexedDB<"u")try{return await lr(t,e),"idb"}catch{}return null},async clear(e){if(typeof navigator<"u"&&navigator.storage?.getDirectory)try{await or(e?he(e):null)}catch{}if(typeof indexedDB<"u")try{await ur(e?he(e):null)}catch{}}}}function Qt(e){let t=[];e.analyzePath("/files").exists&&en(e,"/files",t);let n=null;return e.analyzePath("/core.db").exists&&(n=e.readFile("/core.db")),{core:n,files:t}}function Zt(e,t){if(t)for(let n of t){let o=n.path.slice(0,n.path.lastIndexOf("/"));o&&e.mkdirTree(o),e.writeFile(n.path,n.data)}}function en(e,t,n){for(let o of e.readdir(t)){if(o==="."||o==="..")continue;let r=t.endsWith("/")?t+o:t+"/"+o,i=e.stat(r);e.isDir(i.mode)?en(e,r,n):n.push({path:r,data:e.readFile(r)})}}async function wt(){return(await navigator.storage.getDirectory()).getDirectoryHandle(Vt,{create:!0})}async function tn(e,t){return(await(await wt()).getDirectoryHandle("worlds",{create:!0})).getDirectoryHandle(e,{create:t})}async function nr(e){let t;try{t=await tn(e,!1)}catch{let i=await wt(),a=await ze(i,"core.db");if(!a)return null;let c=[];try{let g=await i.getDirectoryHandle("files",{create:!1});await gt(g,"/files",c)}catch{}let s=$t(await ze(i,"meta.json"));if(!qt(s))return Ne(s);let d=s.url||null;return d&&he(d)!==e?null:{core:a,files:c,url:d,backend:"opfs"}}let n=await ze(t,"core.db");if(!n)return null;let o=[];try{let i=await t.getDirectoryHandle("files",{create:!1});await gt(i,"/files",o)}catch{}let r=$t(await ze(t,"meta.json"));return qt(r)?{core:n,files:o,url:r.url||null,backend:"opfs"}:Ne(r)}async function rr(e,t){let n=await tn(e,!0);t.core&&await yt(n,"core.db",t.core),await yt(n,"meta.json",new TextEncoder().encode(JSON.stringify({url:t.url||null,savedAt:Date.now(),gen:pe})));let o=await n.getDirectoryHandle("files",{create:!0});await sr(o);for(let r of t.files||[]){let i=r.path.replace(/^\/files\/?/,"");i&&await ir(o,i,r.data)}}async function or(e){let t=await navigator.storage.getDirectory();if(!e){try{await t.removeEntry(Vt,{recursive:!0})}catch{}return}try{await(await(await wt()).getDirectoryHandle("worlds",{create:!1})).removeEntry(e,{recursive:!0})}catch{}}async function gt(e,t,n){for await(let[o,r]of e.entries()){let i=t+"/"+o;if(r.kind==="directory")await gt(r,i,n);else{let a=await r.getFile();n.push({path:i,data:new Uint8Array(await a.arrayBuffer())})}}}async function ze(e,t){try{let o=await(await e.getFileHandle(t,{create:!1})).getFile();return new Uint8Array(await o.arrayBuffer())}catch{return null}}async function yt(e,t,n){let r=await(await e.getFileHandle(t,{create:!0})).createWritable();await r.write(n),await r.close()}async function ir(e,t,n){let o=t.split("/").filter(Boolean),r=o.pop(),i=e;for(let a of o)i=await i.getDirectoryHandle(a,{create:!0});await yt(i,r,n)}async function sr(e){let t=[];for await(let[n]of e.entries())t.push(n);for(let n of t)await e.removeEntry(n,{recursive:!0})}function ar(){return new Promise((e,t)=>{let n=indexedDB.open(tr,1);n.onupgradeneeded=()=>n.result.createObjectStore(pt),n.onsuccess=()=>e(n.result),n.onerror=()=>t(n.error)})}function ke(e,t){return ar().then(n=>new Promise((o,r)=>{let i=n.transaction(pt,e),a=i.objectStore(pt),c=t(a);i.oncomplete=()=>{n.close(),o(c?c.result:void 0)},i.onerror=()=>{n.close(),r(i.error)}}))}async function cr(e){let t=await ke("readonly",o=>o.get(e));if(t&&t.core)return t.gen!==pe?Ne(t):{core:t.core,files:t.files||[],url:t.url||null,backend:"idb"};let n=await ke("readonly",o=>o.get("snapshot"));return!n||!n.core?null:n.gen!==pe?Ne(n):n.url&&he(n.url)!==e?null:{core:n.core,files:n.files||[],url:n.url||null,backend:"idb"}}async function lr(e,t){await ke("readwrite",n=>n.put({core:t.core,files:t.files||[],url:t.url||null,savedAt:Date.now(),gen:pe},e))}async function ur(e){if(!e){await ke("readwrite",t=>t.clear());return}await ke("readwrite",t=>t.delete(e))}var dr={cols:80,rows:24,scrollbackLines:1e4,fontSize:16,fontFamily:"IBM Plex Mono",colorFg:3772834047,colorBg:269488383,colorCursor:3772834047,colorSelection:811638954,gpuAcceleration:!0,cursorBlink:!0,cursorStyle:0,customShaderPath:""},Te=10,ge=20;function nn(e){let t=e>0?e:16;return{w:Math.max(1,Math.round(t*.6)),h:Math.max(1,Math.round(t*1.25))}}function vt(e,t,n,o){let r=window.devicePixelRatio||1,i=n>0?n:Te,a=o>0?o:ge,c=window.getComputedStyle(t),s=(parseFloat(c.paddingLeft)||0)+(parseFloat(c.paddingRight)||0),d=(parseFloat(c.paddingTop)||0)+(parseFloat(c.paddingBottom)||0),g=Math.max(t.clientWidth-s,i*40),u=Math.max(t.clientHeight-d,a*12),l=Math.max(40,Math.floor(g/i)),p=Math.max(12,Math.floor(u/a));return e.style.width=l*i+"px",e.style.height=p*a+"px",e.width=Math.round(l*i*r),e.height=Math.round(p*a*r),{cols:l,rows:p,dpr:r,cellW:i,cellH:a}}var je=class e{constructor(t,n,o){this.module=t,this.handle=n,this.element=o,this._encoder=new TextEncoder,this._decoder=new TextDecoder,this._raf=null,this._t0=performance.now(),this.onFrame=null,this.onInput=null,this.onTitle=null,this.onBell=null,this.onClipboard=null,this._composing=!1;let r=window.devicePixelRatio||1;this.cellW=n.cellWidth?n.cellWidth()/r:Te,this.cellH=n.cellHeight?n.cellHeight()/r:ge,this._bindEvents()}_bindEvents(){if(this.handle.setEventCb)try{this.handle.setEventCb(t=>{try{t.kind==="data"?this.onInput&&this.onInput(t.bytes):t.kind==="title"?this.onTitle&&this.onTitle(t.text):t.kind==="bell"?this.onBell&&this.onBell():t.kind==="clipboard"&&this.onClipboard&&this.onClipboard(t.text,t.targets)}catch(n){console.error("[spiritty] event cb",n)}})}catch(t){console.error("[spiritty] setEventCb",t)}}encodeKeyEvent(t){if(t.isComposing||this._composing)return null;let{key:n,ctrlKey:o,altKey:r,shiftKey:i,metaKey:a}=t;if(a&&!o&&!r||n==="Dead"||n==="Process"||n==="Unidentified"||n==="Shift"||n==="Control"||n==="Alt"||n==="Meta")return null;let c=(i?1:0)|(r?2:0)|(o?4:0),s=c+1;switch(n){case"Enter":return"\r";case"Tab":return i?"\x1B[Z":"	";case"Backspace":return o?"\x1B\x7F":"\x7F";case"Escape":return"\x1B"}let d={ArrowUp:"A",ArrowDown:"B",ArrowRight:"C",ArrowLeft:"D",Home:"H",End:"F"};if(n in d)return c===0?"\x1B["+d[n]:"\x1B[1;"+s+d[n];let g={PageUp:5,PageDown:6,Insert:2,Delete:3};if(n in g)return c===0?"\x1B["+g[n]+"~":"\x1B["+g[n]+";"+s+"~";let u={F1:"P",F2:"Q",F3:"R",F4:"S"};if(n in u)return c===0?"\x1BO"+u[n]:"\x1B[1;"+s+u[n];let l={F5:15,F6:17,F7:18,F8:19,F9:20,F10:21,F11:23,F12:24};if(n in l)return c===0?"\x1B["+l[n]+"~":"\x1B["+l[n]+";"+s+"~";if(n.length===1){if(o&&!r&&!a){let p=n.toLowerCase(),b=p.charCodeAt(0);return b>=97&&b<=122?String.fromCharCode(b-96):p===" "||p==="@"?"\0":p==="["?"\x1B":p==="\\"?"":p==="]"?"":p==="^"?"":p==="_"?"":p==="?"?"\x7F":null}return r&&!o&&!a?"\x1B"+n:null}return null}attachKeyboard(t){let n=i=>{if(i.defaultPrevented)return;let a=this.encodeKeyEvent(i);if(a!=null){i.preventDefault();try{this.handle.sendKey(a)}catch(c){console.error("[spiritty] sendKey",c)}}},o=()=>{this._composing=!0},r=i=>{if(this._composing=!1,i.data)try{this.handle.sendKey(i.data)}catch(a){console.error("[spiritty] sendKey ime",a)}};return t.addEventListener("keydown",n),t.addEventListener("compositionstart",o),t.addEventListener("compositionend",r),()=>{t.removeEventListener("keydown",n),t.removeEventListener("compositionstart",o),t.removeEventListener("compositionend",r)}}static async create(t){let n={...dr,...t.options},o=(await import("./vendor/spiritty/spiritty.mjs")).default,r={canvas:t.canvas};t.locateFile&&(r.locateFile=t.locateFile);let i=await o(r),a=i.GL.createContext(t.canvas,{majorVersion:2,minorVersion:0,alpha:!1,depth:!1,stencil:!1,antialias:!1,premultipliedAlpha:!1,preserveDrawingBuffer:!0});if(!a)throw new Error("spiritty: WebGL2 context creation failed");if(!i.GL.makeContextCurrent(a))throw new Error("spiritty: GL.makeContextCurrent failed");let c=window.devicePixelRatio||1,s=i.createTerminal(n,t.canvas.width,t.canvas.height,c);if(!s.valid())throw s.delete(),new Error("spiritty: createTerminal returned an invalid handle");return new e(i,s,t.canvas)}write(t){try{typeof t=="string"?this.handle.write(this._encoder.encode(t)):this.handle.write(t)}catch(n){console.error("[spiritty] write",n)}}resize(t,n){this.handle.resize(t,n)}resizeFramebuffer(t,n){this.handle.resizeFramebuffer(t,n)}selectionBegin(t,n,o){this.handle.selectionBegin(t,n,o)}selectionExtend(t,n){this.handle.selectionExtend(t,n)}selectionText(){return this.handle.selectionText()}sendMouse(t,n,o,r){this.handle.sendMouse(t,n,o,r)}sendPaste(t){t!=null&&this.handle.sendPaste(String(t))}uriAt(t,n){return(this.handle.uriAt?this.handle.uriAt(t|0,n|0):"")||null}mouseMode(){return this.handle.mouseMode?this.handle.mouseMode():0}scrollTo(t){this.handle.scrollTo(t|0)}scrollLines(t){this.handle.scrollLines(t|0)}scrollHome(){this.handle.scrollHome()}scrollEnd(){this.handle.scrollEnd()}scrollInfo(){return this.handle.scrollInfo()}setPaletteEntry(t,n){this.handle.setPaletteEntry(t|0,n>>>0)}getPaletteEntry(t){return this.handle.getPaletteEntry(t|0)>>>0}setPalette(t){this.handle.setPalette(t)}getPalette(){return this.handle.getPalette()}setColor(t,n){this.handle.setColor(t|0,n>>>0)}getColor(t){return this.handle.getColor(t|0)>>>0}start(){if(this._raf!==null)return;let t=()=>{this._raf=requestAnimationFrame(t),this.handle.setTime((performance.now()-this._t0)*.001),this.handle.render(),this.onFrame&&this.onFrame()};this._raf=requestAnimationFrame(t)}stop(){this._raf!==null&&(cancelAnimationFrame(this._raf),this._raf=null)}destroy(){this.stop(),this.handle.delete()}version(){return this.module.version()}loadFont(t,n){let o=window.devicePixelRatio||1,r=n>0?n:16,i=this.handle.loadFont(t||null,r*o);return i&&(this.cellW=this.handle.cellWidth()/o,this.cellH=this.handle.cellHeight()/o),i}async loadFontUrl(t,n){let o=await fetch(t);if(!o.ok)throw new Error("font fetch "+o.status+" "+t);let r=new Uint8Array(await o.arrayBuffer());return this.loadFont(r,n)}setCustomShader(t){return this.handle.setCustomShader(t||"")}};var rn=`#version 300 es
-in vec2 a_position; out vec2 uv;
-void main(){uv=a_position*.5+.5;gl_Position=vec4(a_position,0.,1.);}`,Et=`#version 300 es
-precision highp float;
-in vec2 uv; out vec4 frag;
-uniform sampler2D tex; uniform vec2 sourceSize; uniform vec2 outputSize; uniform vec2 viewOrigin; uniform vec2 viewSize;
-uniform float spread,bleed,gamma,beam,bloom,glow,focus,mask,exposure,bypass;
-uniform float outputGamma,cameraBlur,blackLevel,redGain,greenGain,blueGain,maskPitch,maskPhase,slot,slotPhase,maskSlant,beamTilt,rg,rb,gr,gb,br,bg,maskWarp;
-float gaussian(float d,float s){return exp(-.5*d*d/(s*s));}
-vec3 sampleBlack(vec2 p){if(any(lessThan(p,vec2(0.)))||any(greaterThanEqual(p,vec2(1.)))) return vec3(0.);return texture(tex,p).rgb;}
-`,on=Et+`
-void main(){
- float x=uv.x*viewSize.x+viewOrigin.x-.5; float base=floor(x);
- vec3 color=vec3(0.);float light=0.,wl=0.,wc=0.;
- for(int i=-7;i<=7;i++){
-  float at=base+float(i),d=at-x;
-  vec3 s=pow(sampleBlack(vec2((at+.5)/sourceSize.x,uv.y)),vec3(gamma));
-  float l=dot(s,vec3(.2126,.7152,.0722));
-  float a=gaussian(d,spread), b=gaussian(d,spread+bleed);
-  light+=l*a;wl+=a;color+=(s-vec3(l))*b;wc+=b;
- }
- frag=vec4(max(vec3(light/max(wl,.0001))+color/max(wc,.0001),vec3(0.)),1.);
-}`,sn=Et+`
-void main(){
- float pixelScale=outputSize.x/viewSize.x;
- float y=(1.-uv.y)*viewSize.y+viewOrigin.y-.5-beamTilt*uv.x*outputSize.x*viewSize.y/outputSize.y,base=floor(y); vec3 c=vec3(0.);
- for(int j=-3;j<=3;j++){
-  float row=base+float(j);vec3 s=sampleBlack(vec2(uv.x,1.-(row+.5)/sourceSize.y));
-  // Width grows with signal intensity; integral stays constant as it widens.
-  vec3 width=vec3(beam)+bloom*sqrt(max(s,vec3(0.)));
-  vec3 d=vec3(y-row)/width;
-  c+=s*exp(-.5*d*d)/(2.506628*width);
- }
- float cell=mod(floor(gl_FragCoord.x),3.);
- vec3 grille=cell<1.?vec3(1.,1.-mask,1.-mask):cell<2.?vec3(1.-mask,1.,1.-mask):vec3(1.-mask,1.-mask,1.);
- if(maskPitch>0.){
-  float wave=(gl_FragCoord.x+maskSlant*(outputSize.y-gl_FragCoord.y))/(maskPitch*pixelScale)+maskWarp*uv.x*uv.x;
-  vec3 phase=wave+maskPhase-vec3(0.,1./3.,2./3.);
-  vec3 stripes=pow(.5+.5*cos(6.2831853*phase),vec3(2.));
-  c*=((1.-mask)+mask*stripes)/(1.-.625*mask);
-  float slots=.5+.5*cos(6.2831853*(wave+slotPhase));
-  c*=((1.-slot)+slot*slots)/(1.-.5*slot);
- }else c*=grille/(1.-2.*mask/3.);
- frag=vec4(c,1.);
-}`,an=Et+`
-void main(){
- if(bypass>.5){vec2 p=vec2(uv.x,1.-uv.y)*viewSize+viewOrigin;frag=vec4(sampleBlack(vec2(p.x/sourceSize.x,1.-p.y/sourceSize.y)),1.);return;}
- vec2 pixel=1./viewSize;
- vec3 sharp=texture(tex,uv).rgb;
- vec2 f=focus*pixel;
- vec3 soft=sharp*.25;
- soft+=(sampleBlack(uv+vec2(f.x,0.))+sampleBlack(uv-vec2(f.x,0.))+sampleBlack(uv+vec2(0.,f.y))+sampleBlack(uv-vec2(0.,f.y)))*.125;
- soft+=(sampleBlack(uv+f)+sampleBlack(uv-f)+sampleBlack(uv+vec2(f.x,-f.y))+sampleBlack(uv+vec2(-f.x,f.y)))*.0625;
- vec2 g=pixel*1.1;
- vec3 halo=(sampleBlack(uv+vec2(g.x,0.))+sampleBlack(uv-vec2(g.x,0.))+sampleBlack(uv+vec2(0.,g.y))+sampleBlack(uv-vec2(0.,g.y)))*.25;
- if(cameraBlur>0.){
-  soft=vec3(0.);float total=0.;
-  vec2 tap=cameraBlur*(outputSize.x/viewSize.x)/(1.2*outputSize);
-  for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){
-   float w=exp(-.5*float(i*i+j*j)/(1.2*1.2));soft+=sampleBlack(uv+vec2(float(i),float(j))*tap)*w;total+=w;
+/* EigenMOO in-tab host: Spiritty GPU console + OPFS persist + core loader. */
+
+import createEigenMOO from './eigenmoo.js';
+import { BUNDLED_DB, CORE_PRESETS, resolveDbUrl, createPersist,
+         snapshotFromFS, restoreFilesToFS } from './browser.js';
+import { SpirittyHost, sizeCanvas, estimateCell, CELL_W, CELL_H } from './spiritty_host.js';
+import { CrtBlit, loadCrtPrefs, saveCrtPrefs, mountCrtPanel } from './crt.js';
+import { initSplit } from './split.js';
+import { initMobile } from './mobile.js';
+import {
+  loadThemesIndex, loadThemeByName, applyPageTheme,
+  migrateLegacyThemePref, DEFAULT_THEME_SLUG,
+} from './theme.js';
+import { initEditorPane } from './editor-pane.js';
+import { createMcp } from './mcp.js';
+import { feedLine as feedLegacyEdit, inEdit as inLegacyEdit,
+         buildSaveLines as buildLegacyEditSaveLines } from './legacy-edit.js';
+
+const ariaLogEl = document.getElementById('aria-log');
+const persistEl = document.getElementById('persist');
+const presetEl = document.getElementById('preset');
+const dburlEl = document.getElementById('dburl');
+const logEl = document.getElementById('log');
+const cmdEl = document.getElementById('cmd');
+const canvas = document.getElementById('term');
+const crtOut = document.getElementById('crt-out');
+const wrap = document.getElementById('term-wrap');
+const keyboardBtn = document.getElementById('term-keyboard');
+const crtEl = document.getElementById('crt');
+const crtTuneEl = document.getElementById('crt-tune');
+const crtPanelEl = document.getElementById('crt-panel');
+const sizeEl = document.getElementById('size');
+const echoEl = document.getElementById('echo');
+const fontSizeEl = document.getElementById('font-size');
+const editorFontSizeEl = document.getElementById('editor-font-size');
+const workspaceEl = document.getElementById('workspace');
+const splitHandleEl = document.getElementById('split-handle');
+const editorWrapEl = document.getElementById('editor-wrap');
+const layoutBtnEl = document.getElementById('layout');
+const mobileTabTermEl = document.getElementById('mobile-tab-term');
+const mobileTabEditorEl = document.getElementById('mobile-tab-editor');
+const editorMountEl = document.getElementById('editor-mount');
+const editorTabsEl = document.getElementById('editor-tabs');
+const editorStatusEl = document.getElementById('editor-status');
+const editorSaveBtnEl = document.getElementById('editor-save');
+const editorCloseBtnEl = document.getElementById('editor-close');
+const gearBtnEl = document.getElementById('gear');
+const settingsPanelEl = document.getElementById('settings-panel');
+const settingsScrimEl = document.getElementById('settings-scrim');
+const settingsCloseEl = document.getElementById('settings-close');
+
+const persist = createPersist();
+const params = new URLSearchParams(location.search);
+const fresh = params.has('fresh');
+const persistOff = params.get('persist') === '0';
+let dbSpec = params.get('db') || BUNDLED_DB;
+
+let transcript = '';
+let term = null;
+let history = [];
+let histIdx = -1;
+let Module = null;
+
+/* Browsers without interactive-widget=resizes-content can shrink only the
+ * visual viewport for the keyboard. Do not treat pinch zoom as a keyboard. */
+if (window.visualViewport) {
+  const viewport = window.visualViewport;
+  let viewportFrame = 0;
+  const updateViewport = () => {
+    viewportFrame = 0;
+    const height = viewport.height;
+    if (Math.abs(viewport.scale - 1) < 0.01 && height > 0 && height < window.innerHeight - 2)
+      document.body.style.setProperty('--visual-viewport-height', height + 'px');
+    else
+      document.body.style.removeProperty('--visual-viewport-height');
+  };
+  const scheduleViewport = () => {
+    if (!viewportFrame) viewportFrame = requestAnimationFrame(updateViewport);
+  };
+  viewport.addEventListener('resize', scheduleViewport);
+  viewport.addEventListener('scroll', scheduleViewport);
+  window.addEventListener('resize', scheduleViewport);
+  updateViewport();
+}
+
+/* A gesture must reach the input synchronously on mobile. If startup already
+ * focused the sink without opening the keyboard, refocus it on a fresh tap. */
+function showKeyboard() {
+  if (cmdEl.disabled) return;
+  const start = cmdEl.selectionStart, end = cmdEl.selectionEnd;
+  if (document.activeElement === cmdEl) cmdEl.blur();
+  cmdEl.focus({ preventScroll: true });
+  if (start != null && end != null) cmdEl.setSelectionRange(start, end);
+}
+keyboardBtn?.addEventListener('click', showKeyboard);
+let fontPx = 14;
+try {
+  const savedFs = Number(localStorage.getItem('eigenmoo.fontSize'));
+  if (savedFs >= 10 && savedFs <= 32) fontPx = savedFs;
+} catch { /* ignore */ }
+if (params.get('fs')) {
+  const n = Number(params.get('fs'));
+  if (n >= 10 && n <= 32) fontPx = n;
+}
+if (fontSizeEl) fontSizeEl.textContent = String(fontPx);
+
+let editorFontPx = 14;
+try {
+  const saved = Number(localStorage.getItem('eigenmoo.editorFontSize'));
+  if (saved >= 10 && saved <= 32) editorFontPx = saved;
+} catch { /* ignore */ }
+document.documentElement.style.setProperty('--editor-font-size', editorFontPx + 'px');
+if (editorFontSizeEl) editorFontSizeEl.textContent = String(editorFontPx);
+
+let suppressEcho = true;
+try {
+  const saved = localStorage.getItem('eigenmoo.suppressEcho');
+  if (saved !== null) suppressEcho = saved === '1';
+} catch { /* ignore */ }
+if (params.has('echo')) suppressEcho = params.get('echo') !== '1';
+if (echoEl) {
+  echoEl.checked = suppressEcho;
+  echoEl.addEventListener('change', () => {
+    suppressEcho = echoEl.checked;
+    try { localStorage.setItem('eigenmoo.suppressEcho', suppressEcho ? '1' : '0'); }
+    catch { /* ignore */ }
+  });
+}
+
+let crt = null;
+try {
+  crt = new CrtBlit();
+  const prefs = loadCrtPrefs();
+  if (prefs) crt.applyPrefs(prefs);
+} catch (err) {
+  console.warn('[eigenmoo] crt-shader unavailable', err);
+  crt = null;
+}
+if (params.get('shader') === '0' && crt) crt.enabled = false;
+if (params.get('shader') === '1' && crt) crt.enabled = true;
+
+for (const p of CORE_PRESETS) {
+  const o = document.createElement('option');
+  o.value = p.url;
+  o.textContent = p.label;
+  presetEl.appendChild(o);
+}
+const custom = document.createElement('option');
+custom.value = '';
+custom.textContent = 'URL / gh:…';
+presetEl.appendChild(custom);
+const match = CORE_PRESETS.find((p) => p.url === dbSpec);
+presetEl.value = match ? match.url : '';
+dburlEl.value = dbSpec;
+
+function toVT(s) {
+  return String(s).replace(/\0/g, '').replace(/\r\n?|\n/g, '\r\n');
+}
+
+/* MCP 2.1 context, created once. `send` queues raw bytes back to the
+ * MOO via the input lane — same pipe as typed commands take. */
+const pendingMcpLines = [];
+let mcpFlushScheduled = false;
+const mcp = createMcp({
+  send: (bytes) => {
+    pendingMcpLines.push(String(bytes).replace(/\r?\n$/, ''));
+    if (mcpFlushScheduled) return;
+    mcpFlushScheduled = true;
+    setTimeout(() => {
+      mcpFlushScheduled = false;
+      while (pendingMcpLines.length && Module && wasmLive) {
+        const line = pendingMcpLines.shift();
+        withWasm('mcp', () => Module.ccall('eigen_input', null, ['string'], [line]));
+      }
+    }, 0);
+  },
+  log: (...a) => console.info('[mcp]', ...a),
+});
+/* Packages we advertise. simpleedit lives in the LambdaMOO/Stunt namespace
+ * (`dns-org-mud-moo-simpleedit`); the server's @edit-local workflow sends
+ * `-content` messages into our handler and expects a `-set` back. */
+mcp.registerPackage('dns-org-mud-moo-simpleedit', '1.0', '1.0');
+mcp.registerPackage('dns-com-vmoo-client-simpleedit', '1.0', '1.0');
+mcp.registerPackage('mcp-cord', '1.0', '1.0');
+window.__eigenMcp = mcp;
+
+/* MCP ↔ editor bridge.
+ *   simpleedit.content  → open/refresh a tab in the editor pane
+ *   editor:save         → sendMultiline dns-org-mud-moo-simpleedit-set
+ *
+ * The event listener installs as soon as app.js runs; if the editor
+ * pane hasn't resolved yet when a content frame arrives, we stash it
+ * and replay once the pane is ready. */
+const pendingSimpleEdits = [];
+mcp.on('simpleedit.content', (payload) => {
+  if (window.__eigenEditor) openSimpleEdit(payload);
+  else pendingSimpleEdits.push(payload);
+});
+function openSimpleEdit({ args }) {
+  const pane = window.__eigenEditor; if (!pane) return;
+  const reference = args.get('reference');
+  if (!reference) return;
+  const name = args.get('name') || reference;
+  const mcpType = args.get('type') || 'moo-code';
+  const content = args.get('content');
+  const text = Array.isArray(content) ? content.join('\n') : (content || '');
+  pane.open(reference, text, name, mcpType);
+}
+
+/* Listen on the document so `editor:save` bubbling events are caught
+ * even if the view's host moves. Event detail carries reference +
+ * current content (exactly what the editor-pane dispatches). */
+document.addEventListener('editor:save', (ev) => {
+  const detail = ev.detail || {};
+  if (!detail.reference) return;
+  if (legacyEditRefs.has(detail.reference)) {
+    /* Legacy #$#edit flow: the "reference" IS the upload command the
+     * MOO printed. One eigen_input per line, because the wasm host
+     * only CRLF-terminates at the END of each call — a multi-line
+     * blob collapses into one input line.
+     *
+     * Between lines we pump the server a few times so @program can
+     * fully enter programming mode before the next line arrives;
+     * otherwise all three lines queue as plain commands and the
+     * content + "." get parsed as top-level commands ("I don't
+     * understand that."). */
+    const lines = buildLegacyEditSaveLines(detail.reference, detail.content);
+    try {
+      for (const ln of lines) {
+        withWasm('legacy-edit-save', () => {
+          Module.ccall('eigen_input', null, ['string'], [ln]);
+          for (let i = 0; i < 6; i++) Module._eigen_pump(0);
+        });
+      }
+    } catch (err) { console.error('[eigenmoo] legacy save', err); }
+    try { window.__eigenEditor?.saved(detail.reference); }
+    catch (err) { console.error('[eigenmoo] saved()', err); }
+    return;
   }
-  soft/=total;
- }
- vec3 c=(soft+halo*glow)*exposure*vec3(redGain,greenGain,blueGain);
- c=max(vec3(dot(c,vec3(1.,rg,rb)),dot(c,vec3(gr,1.,gb)),dot(c,vec3(br,bg,1.))),vec3(0.));
- // Gentle highlight shoulder, preserving most of the original contrast.
- c=c/(1.+max(c-vec3(.8),vec3(0.))*.35);
- frag=vec4(pow(max(c,vec3(0.)),vec3(1./(outputGamma>0.?outputGamma:gamma)))*(1.-blackLevel)+blackLevel,1.);
-}`;var Ke=[["Signal",[["spread","Horizontal spread",.15,1.6,.01,.64],["bleed","Extra color spread",0,2,.01,.48],["gamma","Blend gamma",1,2.6,.05,2.2]]],["Electron beam",[["beam","Beam width",.1,.65,.01,.24],["bloom","Bright-area expansion",0,.35,.01,.16],["glow","Light diffusion",0,.4,.01,.1]]],["Photograph / surface",[["focus","Photo softness",0,.4,.01,.08],["mask","Phosphor texture",0,.65,.01,.1],["exposure","Exposure",.6,1.8,.01,1.12]]],["Geometry",[["aspect","Pixel height / width",.75,1.5,.01,1.12]]],["Reference / optics",[["outputGamma","Output gamma \xB7 0 = linked",0,3.4,.01,0],["cameraBlur","Camera blur",0,.2,.001,0],["blackLevel","Black level",0,.08,.001,0],["redGain","Red response",.4,2.5,.01,1],["greenGain","Green response",.4,2.5,.01,1],["blueGain","Blue response",.4,2.5,.01,1]]],["Reference / phosphors",[["maskPitch","Triad pitch \xB7 0 = legacy",0,1,.001,0],["maskPhase","RGB phase",-3,3,.01,0],["slot","Phosphor gaps",0,.98,.01,0],["slotPhase","Gap phase",-3,3,.01,0],["maskSlant","Mask tilt",-.1,.1,.001,0],["beamTilt","Beam tilt",-.08,.08,.001,0],["maskWarp","Mask perspective",-2,2,.01,0]]],["Reference / color calibration",[["rg","Green \u2192 red",-.4,.4,.01,0],["rb","Blue \u2192 red",-.4,.4,.01,0],["gr","Red \u2192 green",-.4,.4,.01,0],["gb","Blue \u2192 green",-.4,.4,.01,0],["br","Red \u2192 blue",-.4,.4,.01,0],["bg","Green \u2192 blue",-.4,.4,.01,0]]]],fr=Ke,Ge=Object.fromEntries(fr.flatMap(([,e])=>e.map(t=>[t[0],t[5]]))),se={soft:{...Ge},rgb:{...Ge,spread:.3,bleed:0,beam:.23,bloom:.08,focus:0,glow:.035,mask:.14,exposure:1.03,aspect:1},photo:{...Ge,spread:.82,bleed:.8,beam:.25,bloom:.2,focus:.19,glow:.15,mask:.18,exposure:1.16,aspect:1.16}};se.match={...Ge,spread:.5578709613,bleed:.5636315407,gamma:1.0705261569,outputGamma:.8485562699,beam:.1840719213,bloom:.1548009529,glow:0,focus:0,mask:.1017257735,exposure:1,aspect:19.1960812271/22.3078397702,cameraBlur:.8978557591/22.3078397702,blackLevel:0,redGain:1.0718383876,greenGain:.9021840644,blueGain:.8515301518,maskPitch:9.3194278699/22.3078397702,maskPhase:.1732497797,maskSlant:.0060042998,beamTilt:.0069226077,slot:.0976022686,slotPhase:-.0199341169,rg:-.0680113591,rb:-.1368904736,gr:-.0344967575,gb:.1917875629,br:-.0753665589,bg:.4,maskWarp:.1809592285};se.crisp={...se.match,cameraBlur:.018,spread:.53};var G=Object.freeze({soft:Object.freeze(se.soft),clean:Object.freeze(se.rgb),photoSoft:Object.freeze(se.photo),reference:Object.freeze(se.crisp)}),oo=Object.freeze({sx:22.307839770188362,sy:19.196081227077265,tx:2.7124585748610417,ty:-10.676694881034846});var ye=class{constructor(t,n=()=>{}){if(!Number.isFinite(t)||t<0)throw new RangeError("Cache budget must be finite and nonnegative.");this.limit=t,this.dispose=n,this.items=new Map,this.bytes=0}get(t){let n=this.items.get(t);if(n)return this.items.delete(t),this.items.set(t,n),n.value}take(t){let n=this.items.get(t);if(n)return this.items.delete(t),this.bytes-=n.bytes,n.value}set(t,n,o){let r=this.items.get(t);if(r?.value===n?(this.items.delete(t),this.bytes-=r.bytes):this.delete(t),o>this.limit||this.limit===0)return!1;for(;this.bytes+o>this.limit;)this.delete(this.items.keys().next().value);return this.items.set(t,{value:n,bytes:o}),this.bytes+=o,!0}delete(t){let n=this.items.get(t);n&&(this.items.delete(t),this.bytes-=n.bytes,this.dispose(n.value))}clear(){for(let t of this.items.keys())this.delete(t)}};var He=class{constructor({cacheBytes:t=32*1024**2,targetBytes:n=32*1024**2,sourceBytes:o=16*1024**2}={}){this.canvas=document.createElement("canvas");let r=this.gl=this.canvas.getContext("webgl2",{alpha:!1,antialias:!1,preserveDrawingBuffer:!0});if(!r)throw new Error("WebGL 2 is unavailable.");this.floatTargets=!!r.getExtension("EXT_color_buffer_float"),this.programs=[on,sn,an].map(i=>{let a=r.createProgram();for(let[s,d]of[[r.VERTEX_SHADER,rn],[r.FRAGMENT_SHADER,i]]){let g=r.createShader(s);if(r.shaderSource(g,d),r.compileShader(g),!r.getShaderParameter(g,r.COMPILE_STATUS))throw new Error(r.getShaderInfoLog(g));r.attachShader(a,g),r.deleteShader(g)}if(r.linkProgram(a),!r.getProgramParameter(a,r.LINK_STATUS))throw new Error(r.getProgramInfoLog(a));let c=Object.fromEntries(["tex","sourceSize","outputSize","viewOrigin","viewSize","bypass",...Object.keys(G.reference)].map(s=>[s,r.getUniformLocation(a,s)]));return{program:a,uniforms:c,position:r.getAttribLocation(a,"a_position")}}),this.buffer=r.createBuffer(),r.bindBuffer(r.ARRAY_BUFFER,this.buffer),r.bufferData(r.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),r.STATIC_DRAW),this.ids=new WeakMap,this.nextId=0,this.disposed=!1,this.outputs=new ye(t,({canvas:i})=>{i.width=i.height=1}),this.sources=new ye(o,({t:i})=>r.deleteTexture(i)),this.targets=new ye(n,({t:i,f:a})=>{r.deleteTexture(i),r.deleteFramebuffer(a)}),this.counters={renders:0,cacheHits:0,drawCalls:0,sourceUploads:0,targetAllocations:0}}texture(){let t=this.gl,n=t.createTexture();return t.bindTexture(t.TEXTURE_2D,n),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MIN_FILTER,t.NEAREST),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MAG_FILTER,t.NEAREST),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_S,t.CLAMP_TO_EDGE),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_T,t.CLAMP_TO_EDGE),n}target(t,n,o=!1){let r=this.gl,i=this.texture();r.texImage2D(r.TEXTURE_2D,0,this.floatTargets?r.RGBA16F:r.RGBA8,t,n,0,r.RGBA,this.floatTargets?r.HALF_FLOAT:r.UNSIGNED_BYTE,null),o&&(r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MIN_FILTER,r.LINEAR),r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MAG_FILTER,r.LINEAR));let a=r.createFramebuffer();if(r.bindFramebuffer(r.FRAMEBUFFER,a),r.framebufferTexture2D(r.FRAMEBUFFER,r.COLOR_ATTACHMENT0,r.TEXTURE_2D,i,0),r.checkFramebufferStatus(r.FRAMEBUFFER)!==r.FRAMEBUFFER_COMPLETE)throw new Error("Cannot allocate the CRT framebuffer.");return this.counters.targetAllocations++,{t:i,f:a,width:t,height:n}}get stats(){return{...this.counters,cacheBytes:this.outputs.bytes,targetBytes:this.targets.bytes,sourceBytes:this.sources.bytes}}sourceId(t){return this.ids.has(t)||this.ids.set(t,++this.nextId),this.ids.get(t)}invalidate(t){let n=this.ids.get(t);if(n!==void 0){this.sources.delete(n);for(let[o,{value:r}]of this.outputs.items)r.sourceId===n&&this.outputs.delete(o)}}copy(t,n,o,r){n.width!==o&&(n.width=o),n.height!==r&&(n.height=r),n.getContext("2d").drawImage(t,0,0)}render(t,n,o,{view:r=null,width:i=n.width,height:a=n.height,sourceVersion:c}={}){if(this.disposed)throw new Error("CRT renderer has been disposed.");let s=this.gl,d=t.naturalWidth||t.width,g=t.naturalHeight||t.height;if(!Number.isInteger(i)||!Number.isInteger(a)||i<=0||a<=0||!d||!g)throw new RangeError("CRT dimensions must be positive integers.");let u=r?.origin||[0,0],l=r?.size||[d,g],p=this.sourceId(t),b=c===void 0?null:JSON.stringify([p,c,d,g,i,a,u,l,...Object.keys(G.reference).map(y=>o[y])]),C=b===null?null:this.outputs.get(b);if(C){this.copy(C.canvas,n,i,a),this.counters.cacheHits++;return}this.canvas.width!==i&&(this.canvas.width=i),this.canvas.height!==a&&(this.canvas.height=a);let L=[`${i}:${g}:nearest`,`${i}:${a}:linear`],k=[this.targets.take(L[0])||this.target(i,g),this.targets.take(L[1])||this.target(i,a,!0)],f=this.sources.get(p),h=!f;if(f||(f={t:this.texture()}),h||c===void 0||f.version!==c||f.width!==d||f.height!==g){s.activeTexture(s.TEXTURE0),s.bindTexture(s.TEXTURE_2D,f.t),s.pixelStorei(s.UNPACK_FLIP_Y_WEBGL,!0);try{s.texImage2D(s.TEXTURE_2D,0,s.RGBA,s.RGBA,s.UNSIGNED_BYTE,t)}catch(y){h&&s.deleteTexture(f.t);for(let m=0;m<k.length;m++)this.targets.items.has(L[m])||(s.deleteTexture(k[m].t),s.deleteFramebuffer(k[m].f));throw y}finally{s.pixelStorei(s.UNPACK_FLIP_Y_WEBGL,!1)}Object.assign(f,{version:c,width:d,height:g}),this.counters.sourceUploads++}let w=(y,m,v,S,P)=>{let{program:x,uniforms:_,position:I}=y;s.useProgram(x),s.bindBuffer(s.ARRAY_BUFFER,this.buffer),s.enableVertexAttribArray(I),s.vertexAttribPointer(I,2,s.FLOAT,!1,0,0),s.bindFramebuffer(s.FRAMEBUFFER,v),s.viewport(0,0,S,P),s.activeTexture(s.TEXTURE0),s.bindTexture(s.TEXTURE_2D,m),s.uniform1i(_.tex,0),s.uniform2f(_.sourceSize,d,g),s.uniform2f(_.outputSize,i,a),s.uniform2f(_.viewOrigin,...u),s.uniform2f(_.viewSize,...l),s.uniform1f(_.bypass,0);for(let[B,U]of Object.entries(o))s.uniform1f(_[B],U);s.drawArrays(s.TRIANGLES,0,6),this.counters.drawCalls++};w(this.programs[0],f.t,k[0].f,i,g),w(this.programs[1],k[0].t,k[1].f,i,a),w(this.programs[2],k[1].t,null,i,a),this.copy(this.canvas,n,i,a),this.counters.renders++,this.sources.set(p,f,d*g*4)||s.deleteTexture(f.t);for(let y=0;y<k.length;y++)this.targets.set(L[y],k[y],k[y].width*k[y].height*(this.floatTargets?8:4))||(s.deleteTexture(k[y].t),s.deleteFramebuffer(k[y].f));if(b!==null&&i*a*4<=this.outputs.limit&&this.outputs.limit>0){let y=document.createElement("canvas");y.width=i,y.height=a,y.getContext("2d").drawImage(n,0,0),this.outputs.set(b,{canvas:y,sourceId:p},i*a*4)}}dispose(){if(!this.disposed){this.disposed=!0,this.outputs.clear(),this.sources.clear(),this.targets.clear();for(let{program:t}of this.programs)this.gl.deleteProgram(t);this.gl.deleteBuffer(this.buffer),this.canvas.width=this.canvas.height=1,this.gl.getExtension("WEBGL_lose_context")?.loseContext()}}};function cn(e="reference",t={}){if(!Object.hasOwn(G,e))throw new RangeError(`Unknown CRT preset: ${e}`);let n={...G[e]};for(let[o,r]of Object.entries(t))if(r!==void 0){if(!Object.hasOwn(n,o)||!Number.isFinite(r))throw new TypeError(`Invalid CRT setting: ${o}`);n[o]=r}return n}var un="eigenmoo.crt",ln=["spread","bleed","beam","bloom","glow","mask","exposure"];function dn(){try{let e=localStorage.getItem(un);if(!e)return null;let t=JSON.parse(e);if(t&&typeof t=="object")return t}catch{}return null}function fn(e){try{localStorage.setItem(un,JSON.stringify(e))}catch{}}var We=class{constructor(){this.renderer=new He,this.preset="clean",this.overrides={},this.enabled=!0,this.stage=document.createElement("canvas")}applyPrefs(t){if(t){if(t.preset&&Object.hasOwn(G,t.preset)&&(this.preset=t.preset),t.overrides&&typeof t.overrides=="object"){this.overrides={};for(let[n,o]of Object.entries(t.overrides))Number.isFinite(o)&&(this.overrides[n]=o)}typeof t.enabled=="boolean"&&(this.enabled=t.enabled)}}snapshot(){return{preset:this.preset,overrides:{...this.overrides},enabled:this.enabled}}settings(){return cn(this.preset,this.overrides)}setPreset(t){Object.hasOwn(G,t)&&(this.preset=t,this.overrides={})}setOverride(t,n){let o=G[this.preset];!Object.hasOwn(o,t)||!Number.isFinite(n)||(n===o[t]?delete this.overrides[t]:this.overrides[t]=n)}blit(t,n){if(!this.enabled)return;let o=t.width|0,r=t.height|0;if(o<1||r<1)return;n.style.width=t.style.width,n.style.height=t.style.height;let i=16e5,a=o,c=r,s=o*r;if(s>i){let g=Math.sqrt(i/s);a=Math.max(1,Math.round(o*g)),c=Math.max(1,Math.round(r*g))}this.stage.width!==a&&(this.stage.width=a),this.stage.height!==c&&(this.stage.height=c),this.stage.getContext("2d").drawImage(t,0,0,o,r,0,0,a,c),this.renderer.render(this.stage,n,this.settings(),{width:a,height:c})}dispose(){this.renderer.dispose()}};function mn(e,t,n){e.replaceChildren();let o=document.createElement("div");o.className="crt-head";let r=document.createElement("span");r.textContent="CRT";let i=document.createElement("select");for(let u of Object.keys(G)){let l=document.createElement("option");l.value=u,l.textContent=u,i.appendChild(l)}i.value=t.preset,i.addEventListener("change",()=>{t.setPreset(i.value),g(),n()});let a=document.createElement("button");a.type="button",a.textContent="reset",a.addEventListener("click",()=>{t.overrides={},g(),n()});let c=document.createElement("button");c.type="button",c.textContent="close",c.addEventListener("click",()=>e.classList.remove("open")),o.append(r,i,a,c),e.appendChild(o);let s=document.createElement("div");s.className="crt-body",e.appendChild(s);function d(u,l){let[p,b,C,L,k]=u,f=document.createElement("label");f.className="crt-row";let h=document.createElement("span");h.textContent=b;let w=document.createElement("input");w.type="range",w.min=String(C),w.max=String(L),w.step=String(k),w.value=String(l[p]);let y=document.createElement("span");return y.className="crt-val",y.textContent=Number(l[p]).toFixed(k<.01?3:2),w.addEventListener("input",()=>{let m=Number(w.value);t.setOverride(p,m),y.textContent=m.toFixed(k<.01?3:2),n()}),f.append(h,w,y),f}function g(){s.replaceChildren();let u=t.settings(),l=document.createElement("div");l.className="crt-group";for(let p of Ke)for(let b of p[1])ln.includes(b[0])&&l.appendChild(d(b,u));s.appendChild(l);for(let[p,b]of Ke){let C=b.filter(f=>!ln.includes(f[0]));if(!C.length)continue;let L=document.createElement("details"),k=document.createElement("summary");k.textContent=p,L.appendChild(k);for(let f of C)L.appendChild(d(f,u));s.appendChild(L)}i.value=t.preset}return g(),{refresh:g,presetEl:i}}var pn="eigenmoo.layout.split",hn="eigenmoo.layout.collapsed";function Xe(e){return Math.max(20,Math.min(80,e))}function mr(e=70){try{let t=Number(localStorage.getItem(pn));if(t>=20&&t<=80)return t}catch{}return e}function ae(e){try{localStorage.setItem(pn,String(e))}catch{}}function gn({workspace:e,term:t,handle:n,editor:o,onResize:r}){if(!e||!t||!n||!o)return null;let i=mr(),a=!1;try{a=localStorage.getItem(hn)==="1"}catch{}function c(){t.style.flexBasis=i+"%",o.style.flexBasis=100-i+"%",typeof r=="function"&&r(i)}c(),u(a,!0);function s(l){let p=e.getBoundingClientRect();return p.width<=0?i:Xe((l.clientX-p.left)/p.width*100)}function d(l){i=s(l),c()}function g(l){n.releasePointerCapture?.(l.pointerId),n.removeEventListener("pointermove",d),n.removeEventListener("pointerup",g),n.removeEventListener("pointercancel",g),document.body.style.cursor="",ae(i)}n.addEventListener("pointerdown",l=>{l.button===0&&(l.preventDefault(),n.setPointerCapture?.(l.pointerId),document.body.style.cursor="col-resize",n.addEventListener("pointermove",d),n.addEventListener("pointerup",g),n.addEventListener("pointercancel",g))}),n.addEventListener("dblclick",l=>{l.preventDefault(),i=50,c(),ae(i)}),n.addEventListener("keydown",l=>{if(l.key==="ArrowLeft"){i=Xe(i-2),c(),ae(i),l.preventDefault();return}if(l.key==="ArrowRight"){i=Xe(i+2),c(),ae(i),l.preventDefault();return}if(l.key==="Home"){i=20,c(),ae(i),l.preventDefault();return}l.key==="End"&&(i=80,c(),ae(i),l.preventDefault())});function u(l,p=!1){a=!!l,document.body.classList.toggle("editor-collapsed",a);try{localStorage.setItem(hn,a?"1":"0")}catch{}!p&&typeof r=="function"&&r(a?100:i)}return{setPercent(l){i=Xe(Number(l)||60),c(),ae(i)},getPercent(){return i},setCollapsed:u,isCollapsed(){return a}}}var yn="eigenmoo.layout.tab";function hr(){try{let e=localStorage.getItem(yn);if(e==="term"||e==="editor")return e}catch{}return"term"}function pr(e){try{localStorage.setItem(yn,e)}catch{}}function bn({tabTerm:e,tabEditor:t,onChange:n}){if(!e||!t)return null;function o(r){let i=r==="editor"?"editor":"term";document.body.classList.toggle("mobile-view-term",i==="term"),document.body.classList.toggle("mobile-view-editor",i==="editor"),e.setAttribute("aria-selected",i==="term"?"true":"false"),t.setAttribute("aria-selected",i==="editor"?"true":"false"),pr(i),typeof n=="function"&&n(i)}return e.addEventListener("click",()=>o("term")),t.addEventListener("click",()=>o("editor")),o(hr()),{show:o,current(){return document.body.classList.contains("mobile-view-editor")?"editor":"term"}}}var qe="crisp",gr="./vendor/themes/index.json",yr=e=>"./vendor/themes/rainglow/"+encodeURIComponent(e);function N(e){if(!e)return null;let t=String(e).trim();if(t.startsWith("#")&&(t=t.slice(1)),t.length===3&&(t=t.split("").map(o=>o+o).join("")),t.length===8&&(t=t.slice(0,6)),t.length!==6||/[^0-9a-fA-F]/.test(t))return null;let n=parseInt(t,16);return{r:n>>16&255,g:n>>8&255,b:n&255}}function St({r:e,g:t,b:n}){return"#"+[e,t,n].map(o=>Math.max(0,Math.min(255,o|0)).toString(16).padStart(2,"0")).join("")}function Ce(e){return e?((e.r&255)<<24|(e.g&255)<<16|(e.b&255)<<8|255)>>>0:255}function Ye({r:e,g:t,b:n}){let o=e/255,r=t/255,i=n/255,a=Math.max(o,r,i),c=Math.min(o,r,i),s=(a+c)/2;if(a===c)return{h:0,s:0,l:s};let d=a-c,g=s>.5?d/(2-a-c):d/(a+c),u;return a===o?u=(r-i)/d+(r<i?6:0):a===r?u=(i-o)/d+2:u=(o-r)/d+4,{h:u*60,s:g,l:s}}function En({h:e,s:t,l:n}){let o=(e%360+360)%360/360;if(t===0){let c=Math.round(n*255);return{r:c,g:c,b:c}}let r=n<.5?n*(1+t):n+t-n*t,i=2*n-r,a=c=>{let s=c;return s<0&&(s+=1),s>1&&(s-=1),s<1/6?i+(r-i)*6*s:s<1/2?r:s<2/3?i+(r-i)*(2/3-s)*6:i};return{r:Math.round(a(o+1/3)*255),g:Math.round(a(o)*255),b:Math.round(a(o-1/3)*255)}}function br(e,t){let n=N(e);if(!n)return e;let o=Ye(n);return o.l=Math.max(0,Math.min(1,o.l+t)),St(En(o))}function ce(e,t,n){let o=N(e),r=N(t);return!o||!r?e:St({r:o.r+(r.r-o.r)*n,g:o.g+(r.g-o.g)*n,b:o.b+(r.b-o.b)*n})}var wn=[["comment","invisibles"],["invalid","invalid.illegal","string.regexp"],["string","string.quoted"],["constant.numeric","constant.other"],["entity.name.function","support.function","storage.type"],["keyword","keyword.operator"],["variable.parameter","variable","entity.name.class"],["foreground"]],wr=["#3a3a3a","#c05a3a","#8aa65a","#c9a25a","#5a8ac0","#a66ac0","#5ab0c0","#d0c8b4"];function vn(e){return(e.settings||[]).filter(t=>t.scope&&t.settings)}function xt(e,t){for(let n of vn(e))for(let o of String(n.scope).split(","))if(o.trim()===t)return n.settings.foreground||null;for(let n of vn(e))for(let o of String(n.scope).split(",")){let r=o.trim();if(r===t||r.startsWith(t+"."))return n.settings.foreground||null}return null}function vr(e){let n=((e.settings||[]).find(r=>!r.scope)?.settings||{}).foreground||"#e6e9e3",o=new Array(16);for(let r=0;r<8;r++){let i=null;if(wn[r].includes("foreground"))i=n;else for(let a of wn[r])if(i=xt(e,a),i)break;o[r]=i||wr[r],o[r+8]=br(o[r],.15)}return o}function Er(e,t){let n=N(e),o=N(t);if(!n||!o)return e;let r=Ye(n);return Ye(o).l<.5?r.l<.7&&(r.l=.75,r.s=Math.min(r.s,.35)):r.l>.35&&(r.l=.25,r.s=Math.min(r.s,.35)),St(En(r))}function xr(e){let t=N(e)||{r:0,g:0,b:0},n=o=>{let r=o/255;return r<=.03928?r/12.92:Math.pow((r+.055)/1.055,2.4)};return .2126*n(t.r)+.7152*n(t.g)+.0722*n(t.b)}function Sr(e,t="#0b0b0d",n="#f7f4ea"){return xr(e)>.5?t:n}function kr(e,t,n){let r=Ye(N(e)||{r:16,g:19,b:16}).l<.5,i=r?t:e,a=r?e:t;return{"--chrome-bg":ce(e,i,r?.06:.04),"--chrome-bg-strong":ce(e,i,r?.12:.08),"--chrome-fg":t,"--chrome-muted":ce(e,t,r?.55:.5),"--chrome-border":ce(e,t,r?.18:.22),"--chrome-accent":n||t,"--chrome-button-bg":ce(e,i,r?.08:.06),"--chrome-button-hover":ce(e,i,r?.18:.12),"--chrome-panel":ce(e,a,r?.04:.03),"--chrome-page":e,"--chrome-is-dark":r?"1":"0"}}var $e=null;function kt(){return $e||($e=fetch(gr).then(e=>{if(!e.ok)throw new Error("themes index: "+e.status);return e.json()}),$e)}var be=new Map,Tr=32;function Cr(e,t){if(be.size>=Tr){let n=be.keys().next().value;be.delete(n)}be.set(e,t)}async function xn(e){if(be.has(e))return be.get(e);let t=await kt(),n=t.find(i=>i.slug===e)||t.find(i=>i.slug===qe);if(!n)throw new Error("no themes available");let o=await fetch(yr(n.file));if(!o.ok)throw new Error("theme fetch: "+o.status+" "+n.file);let r=await o.text();return Cr(e,r),r}function Tt({xml:e,host:t,editor:n,mcs:o,root:r=document.documentElement}={}){if(!e||!o)return null;let i=o.parseSublimeTheme(e),a=(i.settings||[]).find(C=>!C.scope)?.settings||{},c=a.background||"#101310",s=a.foreground||"#e6e9e3",d=Er(s,c),g=a.caret||d,u=a.selection||"#5a7acc",l=xt(i,"entity.name.function")||xt(i,"keyword")||d,p=Sr(l);if(t){let C=vr(i);try{for(let L=0;L<16;L++){let k=N(C[L]);k&&t.setPaletteEntry(L,Ce(k))}t.setColor(0,Ce(N(d))),t.setColor(1,Ce(N(c))),t.setColor(2,Ce(N(g))),typeof t.setColor=="function"&&t.setColor(3,Ce(N(u)))}catch(L){console.error("[theme] host paint",L)}}if(n&&typeof n.setOption=="function")try{let C=o.convertSublimeTheme(e);n.setOption("themeExtension",C)}catch(C){console.error("[theme] editor paint",C)}let b=kr(c,d,l);b["--chrome-accent-contrast"]=p;for(let[C,L]of Object.entries(b))r.style.setProperty(C,L);return r.dataset.theme=b["--chrome-is-dark"]==="1"?"dark":"light",{bg:c,fg:d,accent:l,accentContrast:p,chrome:b,parsed:i}}function Sn(e){return e?e==="auto"||e==="light"?"peacock-light":e==="dark"?qe:e:qe}var Ct=qe;async function kn({mountEl:e,tabsEl:t,statusEl:n,saveBtn:o,closeBtn:r,onMobileSwitchToEditor:i,onExpandPane:a}={}){if(!e||!t)throw new Error("initEditorPane: missing mount/tabs elements");let c=await import("./vendor/mcs/mcs.mjs");for(;e.firstChild;)e.removeChild(e.firstChild);let s=new Map,d=null,g=!1,u=c.createMooEditor(e,{doc:"",placeholder:"Nothing loaded \u2014 wait for the MOO to @edit a verb or property.",onChange:f=>{if(g||d==null)return;let h=s.get(d);if(!h)return;let w=h.content!==h.clean;h.content=f;let y=h.content!==h.clean;w!==y&&p(d)},onDiagnostics:f=>{if(!n)return;let h=f.filter(m=>m.severity==="error").length,w=f.filter(m=>m.severity==="warning").length,y=[];d&&y.push(d),h&&y.push(h+(h===1?" error":" errors")),w&&y.push(w+(w===1?" warning":" warnings")),y.length||y.push("ready"),n.textContent=y.join(" \xB7 ")}});u.view.dom.addEventListener("keydown",f=>{if((f.ctrlKey||f.metaKey)&&(f.key==="s"||f.key==="S")){if(f.preventDefault(),f.stopPropagation(),!d)return;let h=s.get(d);if(!h)return;let w={reference:d,content:h.content,mcpType:h.mcpType,_tag:h._tag},y=new CustomEvent("editor:save",{bubbles:!0,detail:w});u.view.dom.dispatchEvent(y)}});function l(){let f=d?s.get(d):null;if(n)if(!f)n.textContent="No file open";else{let h=f.content!==f.clean?" \xB7 modified":"";n.textContent=(f.name||d)+h}o&&(o.disabled=!f,f&&f.content!==f.clean?(o.textContent="save*",o.title="Unsaved changes \u2014 send to MOO (Ctrl+S)"):(o.textContent="save",o.title="Send to MOO (Ctrl+S)")),r&&(r.disabled=!f)}function p(f){let h=t.querySelector(`[data-ref="${b(f)}"]`);if(!h)return;let w=s.get(f);if(!w)return;let y=w.content!==w.clean;h.setAttribute("aria-selected",f===d?"true":"false");let m=h.querySelector(".label"),v=h.querySelector(".dirty");m&&(m.textContent=w.name||f),v&&(v.textContent=y?"\u25CF":""),f===d&&l()}function b(f){return String(f).replace(/[^\w-]/g,h=>"\\"+h)}function C(f){let h=document.createElement("button");h.type="button",h.setAttribute("role","tab"),h.setAttribute("aria-selected","false"),h.dataset.ref=f;let w=document.createElement("span");w.className="label",h.appendChild(w);let y=document.createElement("span");y.className="dirty",y.setAttribute("aria-label","unsaved changes"),h.appendChild(y);let m=document.createElement("span");return m.className="close",m.textContent="\xD7",m.setAttribute("aria-label","close tab"),m.addEventListener("click",v=>{v.stopPropagation(),k.close(f)}),h.appendChild(m),h.addEventListener("click",()=>k.focus(f)),h}function L(f){d=f;let h=s.get(f);if(h){g=!0;try{u.setValue(h.content)}finally{g=!1}u.setOption("placeholder",h.mcpType==="moo-code"?"Verb code\u2026":h.mcpType==="string-list"?"String list, one entry per line\u2026":h.mcpType==="string"?"String value\u2026":"Nothing loaded\u2026");for(let[w]of s)p(w);l();try{u.focus()}catch{}}}let k={controller:u,open(f,h,w,y){let m=String(f),v=String(h??""),S=s.get(m);S?(S.content=v,S.clean=v,w&&(S.name=w),y&&(S.mcpType=y)):(s.set(m,{content:v,clean:v,mcpType:y||null,name:w||null,_tag:null}),t.appendChild(C(m))),typeof a=="function"&&a(),typeof i=="function"&&i(),L(m)},close(f){let h=String(f),w=t.querySelector(`[data-ref="${b(h)}"]`);if(w&&w.remove(),s.delete(h),d===h){let y=s.keys().next().value||null;if(d=null,y)L(y);else{g=!0;try{u.setValue("")}finally{g=!1}l()}}},saved(f){let h=String(f),w=s.get(h);w&&(w.clean=w.content,p(h))},focus(f){let h=String(f);s.has(h)&&L(h)},listRefs(){return Array.from(s.keys())},__triggerSave(){if(!d)return null;let f=s.get(d);if(!f)return null;let h={reference:d,content:f.content,mcpType:f.mcpType,_tag:f._tag};return u.view.dom.dispatchEvent(new CustomEvent("editor:save",{bubbles:!0,detail:h})),h}};return o&&o.addEventListener("click",()=>{k.__triggerSave()}),r&&r.addEventListener("click",()=>{d&&k.close(d)}),l(),k}function Tn(e){let t=[],n=new Map,o=0,r=e.length;function i(){for(;o<r&&(e[o]===" "||e[o]==="	");)o++}function a(){if(i(),o>=r)return null;if(e[o]==='"'){o++;let d="";for(;o<r&&e[o]!=='"';)e[o]==="\\"&&o+1<r&&o++,d+=e[o],o++;return o<r&&e[o]==='"'&&o++,d}let s=o;for(;o<r&&e[o]!==" "&&e[o]!=="	"&&e[o]!==":";)o++;return e.slice(s,o)}function c(){if(i(),o>=r)return"";if(e[o]==='"')return a();let s=o;for(;o<r&&e[o]!==" "&&e[o]!=="	";)o++;return e.slice(s,o)}for(;o<r&&(i(),!(o>=r));){let s=a();if(s==null)break;if(i(),o<r&&e[o]===":"){o++;let d=c();n.set(s,d)}else t.push(s)}return{positional:t,kv:n}}function _t(e){let t=String(e??"");return t===""||/[\s":]/.test(t)?'"'+t.replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"':t}function _n({send:e,log:t}={}){if(typeof e!="function")throw new Error("createMcp: send required");let n=e,o=typeof t=="function"?t:(()=>{}),r=null,i=!1,a=new Map,c=new Map,s=0,d=new Map;function g(m,v){return d.has(m)||d.set(m,new Set),d.get(m).add(v),()=>d.get(m)?.delete(v)}function u(m,v){let S=d.get(m);if(S)for(let P of S)try{P(v)}catch(x){o("listener",m,x)}}function l(m){n("#$#"+m+`\r
-`)}function p(m,v,S,P){a.set(String(m),{name:String(m),minVersion:String(v),maxVersion:String(S),handler:typeof P=="function"?P:null})}function b(m,v,S,P,x){let _=Date.now();for(let[B,U]of c)U.deadline<_&&c.delete(B);for(;c.size>=32;){let B=c.keys().next().value;c.delete(B)}let I={};for(let B of x)I[B]=[];c.set(m,{deadline:_+6e4,pkg:v,message:S,baseArgs:P,multilineKeys:x,bodies:I})}function C(m,v){let S=c.get(m);if(!S)return;let P=v.indexOf(":");if(P<0)return;let x=v.slice(0,P).trim(),_=v.slice(P+1),I=_.startsWith(" ")?_.slice(1):_;S.bodies[x]||(S.bodies[x]=[]),S.bodies[x].push(I)}function L(m){let v=c.get(m);v&&(c.delete(m),k(v.pkg,v.message,v.baseArgs,v.bodies))}function k(m,v,S,P){let x=null,_=0;for(let[O,oe]of a)(m===O||m.startsWith(O+"-"))&&O.length>_&&(x=oe,_=O.length);let I=x?m.slice(_).replace(/^-/,""):m,B=new Map(S);if(P)for(let[O,oe]of Object.entries(P))B.set(O,oe);let Oe=(x?x.name.replace(/^dns-org-mud-moo-/,"").replace(/^dns-com-vmoo-/,""):m)+(I?"."+I:"");if(u(Oe,{package:x?.name||m,message:I||v,args:B}),x?.handler)try{x.handler(I||v,B)}catch(O){o("handler",x.name,I,O)}}function f(m){let v=m.replace(/\r?\n$/,"");if(!v.startsWith("#$#"))return!1;if(v.length>65535)return o("too-long"),!0;let S=v.slice(3).replace(/^\s+/,"");if(S.startsWith("* ")||S.startsWith("*	")){let R=S.slice(1).replace(/^\s+/,""),z=R.search(/\s/);if(z<0)return!0;let me=R.slice(0,z);return C(me,R.slice(z+1)),!0}if(S.startsWith(": ")||S.startsWith(":	")){let R=S.slice(1).replace(/^\s+/,""),z=R.search(/\s/),me=z<0?R:R.slice(0,z);return L(me),!0}let P=S.search(/\s/),x=P<0?S:S.slice(0,P),_=P<0?"":S.slice(P+1).trimStart();if(x==="mcp"){let R=Tn(_).kv,z=R.get("version")||"",me=R.get("to")||z;if(!_r(z,me,"2.1","2.1"))return o("mcp version mismatch",z,me),!0;let Xt=R.get("authentication-key");return Xt?r=Xt:(r=Math.random().toString(36).slice(2,10),l("mcp authentication-key: "+r+" version: 2.1 to: 2.1")),h(),u("auth",{key:r}),!0}let I=x==="mcp-negotiate-can"||x==="mcp-negotiate-end",B=!1;for(let R of a.keys())if(x===R||x.startsWith(R+"-")){B=!0;break}if(!I&&!B)return!1;let U=Tn(_),Oe=U.positional.shift();if(!r)return!1;if(Oe!==r)return o("key mismatch",x,Oe),!0;if(x==="mcp-negotiate-can")return u("negotiate-can",{package:U.kv.get("package"),minVersion:U.kv.get("min-version"),maxVersion:U.kv.get("max-version")}),!0;if(x==="mcp-negotiate-end")return i=!0,u("ready",{}),!0;let O=new Map,oe=new Set;for(let[R,z]of U.kv)R.endsWith("*")?oe.add(R.slice(0,-1)):O.set(R,z);let Wt=O.get("_data-tag");return Wt&&oe.size>0?(b(Wt,x,x,O,oe),!0):(k(x,x,O,null),!0)}function h(){if(r){l("mcp-negotiate-can "+r+" package: mcp-negotiate min-version: 1.0 max-version: 2.0");for(let m of a.values())l("mcp-negotiate-can "+r+" package: "+m.name+" min-version: "+m.minVersion+" max-version: "+m.maxVersion);l("mcp-negotiate-end "+r)}}function w(m,v,S={}){if(!r){o("sendf before auth",m,v);return}let P=[m+"-"+v,r];for(let[x,_]of Object.entries(S))P.push(x+": "+_t(_));l(P.join(" "))}function y(m,v,S={},P={}){if(!r){o("sendMultiline before auth",m,v);return}let x="e"+(++s).toString(36),_=[m+"-"+v,r];for(let[I,B]of Object.entries(S))_.push(I+": "+_t(B));for(let I of Object.keys(P))_.push(I+"*: "+_t(""));_.push("_data-tag: "+x),l(_.join(" "));for(let[I,B]of Object.entries(P))for(let U of B)l("* "+x+" "+I+": "+U);return l(": "+x),x}return{feed:f,on:g,registerPackage:p,sendf:w,sendMultiline:y,get sessionKey(){return r},get negotiateDone(){return i},_packages:a,_cords:c}}function Ve(e){let t=String(e||"").match(/^(\d+)\.(\d+)/);return t?[parseInt(t[1],10),parseInt(t[2],10)]:null}function Cn(e,t){return e[0]!==t[0]?e[0]-t[0]:e[1]-t[1]}function _r(e,t,n,o){let r=Ve(e),i=Ve(t||e),a=Ve(n),c=Ve(o||n);return!r||!i||!a||!c?!1:Cn(r,c)<=0&&Cn(a,i)<=0}var J=null,Lr=/^\s*#\$#\s*edit\b\s*(.*)$/,Pr=/\b(name|upload|type)\s*:\s*/g;function Mr(e){let t={},n=String(e).split(Pr);for(let o=1;o<n.length;o+=2){let r=n[o].toLowerCase(),i=(n[o+1]||"").trim().replace(/\s+$/,"");t[r]=i}return t}function Ir(e){return e.length>=2&&e[0]==="."&&e[1]==="."?e.slice(1):e}function Lt(e,{onOpen:t}={}){let n=e.replace(/\r?\n$/,"");if(J)return n==="."?(typeof t=="function"&&t({reference:J.uploadCmd,name:J.name,content:J.lines.join(`
-`),mcpType:"moo-code"}),J=null,!0):(J.lines.push(Ir(n)),!0);let o=Lr.exec(n);if(o){let r=Mr(o[1]);if(r.upload)return J={uploadCmd:r.upload,name:r.name||r.type||"edit",lines:[]},!0}return!1}function Ln(){return J!==null}function Pn(e,t){let o=String(t??"").split(`
-`).map(r=>r==="."?"..":r);return[e,...o,"."]}var _e=document.getElementById("aria-log"),tt=document.getElementById("persist"),xe=document.getElementById("preset"),zn=document.getElementById("dburl"),Pt=document.getElementById("log"),T=document.getElementById("cmd"),F=document.getElementById("term"),Ze=document.getElementById("crt-out"),nt=document.getElementById("term-wrap"),Q=document.getElementById("crt"),Mn=document.getElementById("crt-tune"),rt=document.getElementById("crt-panel"),In=document.getElementById("size"),Je=document.getElementById("echo"),Se=document.getElementById("font-size"),ot=document.getElementById("editor-font-size"),Br=document.getElementById("workspace"),Rr=document.getElementById("split-handle"),Fr=document.getElementById("editor-wrap"),ve=document.getElementById("layout"),Dr=document.getElementById("mobile-tab-term"),Or=document.getElementById("mobile-tab-editor"),Mt=document.getElementById("editor-mount"),Ur=document.getElementById("editor-tabs"),zr=document.getElementById("editor-status"),Nr=document.getElementById("editor-save"),jr=document.getElementById("editor-close"),Ie=document.getElementById("gear"),Oo=document.getElementById("settings-panel"),An=document.getElementById("settings-scrim"),Bn=document.getElementById("settings-close"),ut=Jt(),q=new URLSearchParams(location.search),zt=q.has("fresh"),dt=q.get("persist")==="0",ne=q.get("db")||ie,le="",E=null,Z=[],j=-1,M=null,D=14;try{let e=Number(localStorage.getItem("eigenmoo.fontSize"));e>=10&&e<=32&&(D=e)}catch{}if(q.get("fs")){let e=Number(q.get("fs"));e>=10&&e<=32&&(D=e)}Se&&(Se.textContent=String(D));var K=14;try{let e=Number(localStorage.getItem("eigenmoo.editorFontSize"));e>=10&&e<=32&&(K=e)}catch{}document.documentElement.style.setProperty("--editor-font-size",K+"px");ot&&(ot.textContent=String(K));var de=!0;try{let e=localStorage.getItem("eigenmoo.suppressEcho");e!==null&&(de=e==="1")}catch{}q.has("echo")&&(de=q.get("echo")!=="1");Je&&(Je.checked=de,Je.addEventListener("change",()=>{de=Je.checked;try{localStorage.setItem("eigenmoo.suppressEcho",de?"1":"0")}catch{}}));var A=null;try{A=new We;let e=dn();e&&A.applyPrefs(e)}catch(e){console.warn("[eigenmoo] crt-shader unavailable",e),A=null}q.get("shader")==="0"&&A&&(A.enabled=!1);q.get("shader")==="1"&&A&&(A.enabled=!0);for(let e of bt){let t=document.createElement("option");t.value=e.url,t.textContent=e.label,xe.appendChild(t)}var Nt=document.createElement("option");Nt.value="";Nt.textContent="URL / gh:\u2026";xe.appendChild(Nt);var Rn=bt.find(e=>e.url===ne);xe.value=Rn?Rn.url:"";zn.value=ne;function Nn(e){return String(e).replace(/\0/g,"").replace(/\r\n?|\n/g,`\r
-`)}var It=[],At=!1,fe=_n({send:e=>{It.push(String(e).replace(/\r?\n$/,"")),!At&&(At=!0,setTimeout(()=>{for(At=!1;It.length&&M&&$;){let t=It.shift();re("mcp",()=>M.ccall("eigen_input",null,["string"],[t]))}},0))},log:(...e)=>console.info("[mcp]",...e)});fe.registerPackage("dns-org-mud-moo-simpleedit","1.0","1.0");fe.registerPackage("dns-com-vmoo-client-simpleedit","1.0","1.0");fe.registerPackage("mcp-cord","1.0","1.0");window.__eigenMcp=fe;var it=[];fe.on("simpleedit.content",e=>{window.__eigenEditor?jn(e):it.push(e)});function jn({args:e}){let t=window.__eigenEditor;if(!t)return;let n=e.get("reference");if(!n)return;let o=e.get("name")||n,r=e.get("type")||"moo-code",i=e.get("content"),a=Array.isArray(i)?i.join(`
-`):i||"";t.open(n,a,o,r)}document.addEventListener("editor:save",e=>{let t=e.detail||{};if(!t.reference)return;if(Gn.has(t.reference)){let o=Pn(t.reference,t.content);try{for(let r of o)re("legacy-edit-save",()=>{M.ccall("eigen_input",null,["string"],[r]);for(let i=0;i<6;i++)M._eigen_pump(0)})}catch(r){console.error("[eigenmoo] legacy save",r)}try{window.__eigenEditor?.saved(t.reference)}catch(r){console.error("[eigenmoo] saved()",r)}return}let n=String(t.content??"").split(`
-`);fe.sendMultiline("dns-org-mud-moo-simpleedit","set",{reference:t.reference,type:t.mcpType||"moo-code"},{content:n});try{window.__eigenEditor?.saved(t.reference)}catch(o){console.error("[eigenmoo] saved()",o)}});var Gn=new Set;function Fn({reference:e,name:t,content:n,mcpType:o}){Gn.add(e);let r=window.__eigenEditor;r?r.open(e,n,t,o):it.push({args:new Map([["reference",e],["name",t],["type",o],["content",n.split(`
-`)]])})}function Gr(e){let t=[];for(let n of String(e).split(/(?<=\r?\n)/)){if(/^\s*#\$#/.test(n)){if(fe.feed(n)||Lt(n,{onOpen:Fn}))continue;console.info("[oob]",n.replace(/\r?\n$/,""));continue}Ln()&&Lt(n,{onOpen:Fn})||t.push(n)}return t.join("")}var Kr=500,Bt=0;function ft(e){if(le+=e,!!_e){for(let t of String(e).split(/\r?\n/)){if(!t)continue;let n=document.createElement("div");n.textContent=t,_e.appendChild(n),Bt++}for(;Bt>Kr&&_e.firstChild;)_e.removeChild(_e.firstChild),Bt--}}function Dn(){Pt.textContent=le,Pt.scrollTop=Pt.scrollHeight}var Kn="\x1B[32m>\x1B[0m ",Ot=!1,Re=0,Fe=0,st=0;function Hr(){if(!E)return;let e=E.handle.rows();e<=1||e===st||(E.write("\x1B[1;"+(e-1)+"r\x1B["+(Re+1)+";"+(Fe+1)+"H"),st=e)}function H(){if(!E)return;Hr();let e=E.handle.rows(),t=T.value,n=T.selectionStart??t.length,o="\x1B["+e+";1H\x1B[2K"+Kn+t,r=t.length-n;r>0&&(o+="\x1B["+r+"D"),E.write(o),Ot=!0}function Hn(){if(!E||!Ot)return;let e=E.handle.rows();E.write("\x1B["+e+";1H\x1B[2K\x1B["+(Re+1)+";"+(Fe+1)+"H"),Ot=!1}function Y(e){if(e==null||e==="")return;let t=Gr(e);if(t){ft(t);try{if(E){Hn(),E.write(Nn(t));try{let n=E.handle.getCursor();Re=n.row,Fe=n.col}catch{}Be||H()}else Dn()}catch(n){console.error("[eigenmoo] term.write",n);try{Dn()}catch{}}}}function W(...e){console.info("[eigenmoo]",...e)}var Be=!1;function Wr(e){let t=String(e||"panic");if(console.error("[eigenmoo] PANIC",t),Y(`\r
-\x1B[1;31m*** PANIC: `+t+`\x1B[0m\r
-`),Be)return;Be=!0;let n=document.getElementById("panic-bar");n||(n=document.createElement("div"),n.id="panic-bar",n.setAttribute("role","alert"),n.style.cssText="background:#4a1818;color:#ffd0d0;border-bottom:1px solid #8a2828;padding:6px 10px;font-size:12px;flex-shrink:0;display:flex;gap:10px;align-items:center;",n.innerHTML='<span style="color:#ff8080;font-weight:700">PANIC</span><span id="panic-msg" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span style="color:#b89898">state may be corrupt; download .db and reload</span>',document.body.insertBefore(n,document.body.firstChild));let o=document.getElementById("panic-msg");o&&(o.textContent=t),T&&(T.disabled=!0,T.placeholder="input disabled after panic \u2014 reload")}function jt(e,t){let n=new URLSearchParams;if(n.set("db",e||ie),t)for(let[r,i]of Object.entries(t))n.set(r,i);let o=n.toString();location.search=o?"?"+o:""}xe.addEventListener("change",()=>{xe.value&&jt(xe.value,{fresh:"1"})});document.getElementById("load").addEventListener("click",()=>{jt(zn.value.trim()||ie,{fresh:"1"})});document.getElementById("reset").addEventListener("click",async()=>{await ut.clear(),jt(ne,{fresh:"1"})});function Wn(e){let t=e!=null?String(e):T.value;if(E){Hn(),de||E.write(Kn+t+`\r
-`);try{let n=E.handle.getCursor();Re=n.row,Fe=n.col}catch{}}de||ft(t?"> "+t+`
-`:`
-`),t&&(Z.push(t),Z.length>200&&Z.shift()),j=-1,T.value="",re("input",()=>{M.ccall("eigen_input",null,["string"],[t])}),E&&!Be&&H()}function Xr(e){let t=e.element,n=u=>{let l=t.getBoundingClientRect(),p=e.cellW||Te,b=e.cellH||ge,C=Math.max(0,Math.min(e.handle.cols()-1,Math.floor((u.clientX-l.left)/p)));return{row:Math.max(0,Math.min(e.handle.rows()-1,Math.floor((u.clientY-l.top)/b))),col:C}},o=()=>(e.mouseMode()&15)!==0,r=!1,i=u=>{let{row:l,col:p}=n(u);if((u.ctrlKey||u.metaKey)&&u.button===0){let b=e.uriAt(l,p);if(b){u.preventDefault();try{window.open(b,"_blank","noopener,noreferrer")}catch(C){console.error("[eigenmoo] open uri",C)}return}}if(o()&&!u.shiftKey){u.preventDefault(),e.sendMouse(l,p,u.button,!0);return}if(u.button===0){let b=u.detail>=3?3:u.detail===2?2:1;e.selectionBegin(l,p,b),r=!0}},a=u=>{if(o()&&!u.shiftKey){let{row:b,col:C}=n(u);e.sendMouse(b,C,3,!1);return}if(!r)return;let{row:l,col:p}=n(u);e.selectionExtend(l,p)},c=u=>{let{row:l,col:p}=n(u);if(o()&&!u.shiftKey){e.sendMouse(l,p,u.button,!1);return}if(u.button===0&&r){r=!1;let b=e.selectionText();b.length>0&&navigator.clipboard&&navigator.clipboard.writeText(b)}};t.addEventListener("mousedown",i),t.addEventListener("mousemove",a),t.addEventListener("mouseup",c),t.addEventListener("mousemove",u=>{let{row:l,col:p}=n(u),b=e.uriAt(l,p);t.style.cursor=b&&(u.ctrlKey||u.metaKey)?"pointer":"",b?t.title=b:t.removeAttribute("title")}),t.addEventListener("wheel",u=>{let l=u.deltaY||0;if(l!==0){if(o()&&!u.shiftKey){let{row:p,col:b}=n(u);u.preventDefault(),e.sendMouse(p,b,l>0?65:64,!0);return}u.preventDefault(),e.scrollLines(Math.sign(l)*-3)}},{passive:!1}),t.addEventListener("paste",u=>{let l=u.clipboardData&&u.clipboardData.getData("text/plain");if(l){u.preventDefault();try{e.sendPaste(l)}catch(p){console.error("[eigenmoo] paste",p)}}}),t.addEventListener("click",u=>{if(u.button!==0)return;let l=e.selectionText&&e.selectionText();if(!(l&&l.length>0))try{T.focus()}catch{}});let s=null,d=!1,g=0;t.addEventListener("touchstart",u=>{if(u.touches.length!==1){s=null;return}s=u.touches[0].clientY,d=!1,g=0},{passive:!0}),t.addEventListener("touchmove",u=>{if(s==null||u.touches.length!==1)return;let l=u.touches[0].clientY-s;if(!d&&Math.abs(l)<8)return;d=!0,u.preventDefault();let p=e.cellH||ge,b=Math.trunc(l/p),C=b-g;C!==0&&(e.scrollLines(C),g=b)},{passive:!1}),t.addEventListener("touchend",()=>{if(s!=null&&!d)try{T.focus()}catch{}s=null},{passive:!0})}var we={cols:0,rows:0,w:0,h:0},Rt={cols:0,rows:0},et=null,$=!0,Ee=0;function $r(e,t){$=!1,console.error("[eigenmoo] wasm trap in "+t,e),Y(`\r
-*** wasm crash in `+t+` \u2014 reload. Add ?fresh=1 to skip a saved world.\r
-`)}function qr(){if(!et||!$||Ee)return;let e=et;et=null,Xn(e.cols,e.rows)}function re(e,t){if(!(!$||!M)&&!Ee){Ee++;try{t()}catch(n){$r(n,e)}finally{Ee--,Ee===0&&qr()}}}function Xn(e,t){if(!(!M||!M._eigen_naws||!$)&&(e=e|0,t=t|0,!(e<1||t<1)&&!(e===Rt.cols&&t===Rt.rows))){if(Ee){et={cols:e,rows:t};return}Rt={cols:e,rows:t},re("naws",()=>{M._eigen_naws(e,t)})}}function V(){if(!E)return;let e=E.cellW||Te,t=E.cellH||ge,{cols:n,rows:o}=vt(F,nt,e,t);In&&(In.textContent=n+"\xD7"+o),Se&&(Se.textContent=String(D)),n===we.cols&&o===we.rows&&F.width===we.w&&F.height===we.h||(we={cols:n,rows:o,w:F.width,h:F.height},E.resize(n,o),E.resizeFramebuffer(F.width,F.height),st=0),Ze&&(Ze.style.width=F.style.width,Ze.style.height=F.style.height),Xn(n,o)}function $n(e){D=Math.max(10,Math.min(32,e|0));try{localStorage.setItem("eigenmoo.fontSize",String(D))}catch{}if(Se&&(Se.textContent=String(D)),!E||!E.loadFont){V();return}E.loadFont(null,D)&&(we={cols:0,rows:0,w:0,h:0},V())}document.getElementById("font-dec").addEventListener("click",()=>$n(D-1));document.getElementById("font-inc").addEventListener("click",()=>$n(D+1));function qn(e){K=Math.max(10,Math.min(32,e|0));try{localStorage.setItem("eigenmoo.editorFontSize",String(K))}catch{}document.documentElement.style.setProperty("--editor-font-size",K+"px"),ot&&(ot.textContent=String(K)),Ae?.setOption("fontSize",K)}document.getElementById("editor-font-dec").addEventListener("click",()=>qn(K-1));document.getElementById("editor-font-inc").addEventListener("click",()=>qn(K+1));var ee=gn({workspace:Br,term:nt,handle:Rr,editor:Fr,onResize:()=>V()}),On=bn({tabTerm:Dr,tabEditor:Or,onChange:()=>V()});function Gt(){if(!ve||!ee)return;let e=ee.isCollapsed();ve.textContent="editor: "+(e?"off":"on"),ve.setAttribute("aria-pressed",e?"true":"false"),ve.title=e?"Show the editor pane":"Hide the editor pane"}Gt();ve&&ve.addEventListener("click",()=>{ee&&(ee.setCollapsed(!ee.isCollapsed()),Gt(),V())});function mt(){let e=!!(A&&A.enabled);if(document.body.classList.toggle("crt-on",e),Q&&(Q.classList.toggle("on",e),Q.textContent=e?"CRT":"flat"),F.style.imageRendering=e?"auto":"pixelated",e&&A&&E)try{A.blit(F,Ze)}catch(t){console.error("[eigenmoo] CRT shader disabled after blit failure",t),A.enabled=!1;try{Kt()}catch{}document.body.classList.remove("crt-on"),Q&&(Q.classList.remove("on"),Q.textContent="flat")}}function Kt(){A&&fn(A.snapshot())}function Yr(e){if(!e||!e.length||!$||!M)return;let t;try{t=new TextDecoder("utf-8").decode(e)}catch(n){console.error("[eigenmoo] decode input",n);return}re("input",()=>{M.ccall("eigen_input",null,["string"],[t])})}var te=Ct;try{let e=localStorage.getItem("eigenmoo.theme");e&&(te=Sn(e))}catch{}var Qe=null,Ae=null,at=null;async function Yn(){if(Qe)return Qe;try{Qe=await import("./vendor/mcs/mcs.mjs")}catch(e){return console.warn("[eigenmoo] mcs bundle missing",e),null}return Qe}async function Ht(e){let t=E&&at&&e!==te;te=e;try{localStorage.setItem("eigenmoo.theme",e)}catch{}try{let[n,o]=await Promise.all([xn(e),Yn()]);if(!o)return;at=n;let r=Tt({xml:n,host:E,editor:Ae,mcs:o});t&&Vr(r)}catch(n){console.error("[eigenmoo] applyThemeBySlug",n)}}function Vr(e){if(!E)return;let t=le.length>5e4?le.slice(le.length-5e4):le;try{let n="";e?.bg&&(n+="\x1B]11;"+e.bg+"\x1B\\"),e?.fg&&(n+="\x1B]10;"+e.fg+"\x1B\\"),E.write(new TextEncoder().encode(n+"\x1B[2J\x1B[3J\x1B[H")),t&&E.write(new TextEncoder().encode(Nn(t))),Re=E.handle.rows()-2,Fe=0,st=0,Be||H()}catch(n){console.error("[eigenmoo] restyle",n)}}async function Jr(){let e=nn(D),{cols:t,rows:n}=vt(F,nt,e.w,e.h),o=await je.create({canvas:F,options:{cols:t,rows:n,fontSize:D,fontFamily:"IBM Plex Mono"}});return D!==16&&o.loadFont(null,D),Xr(o),o.onInput=Yr,o.onTitle=r=>{document.title=r?"EigenMOO \u2014 "+r:"EigenMOO"},o.onBell=()=>{let r=document.getElementById("term-frame");r&&(r.style.boxShadow="0 0 0 2px #e8c07a, 0 28px 80px rgba(0,0,0,0.55), inset 0 0 90px rgba(255,170,70,0.035)",setTimeout(()=>{r.style.boxShadow=""},120))},o.onClipboard=(r,i)=>{if(r){if(!navigator.clipboard||!navigator.clipboard.writeText){console.warn("[eigenmoo] OSC 52: no clipboard API; dropping");return}navigator.clipboard.writeText(r).catch(a=>{console.warn("[eigenmoo] OSC 52 write refused",a)})}},o.attachKeyboard(F),o.onFrame=()=>{A&&A.enabled&&mt()},o.start(),Ht(te),new ResizeObserver(()=>V()).observe(nt),o}function Qr(){Z.length&&(j<0&&(j=Z.length),j=Math.max(0,j-1),T.value=Z[j]||"",T.setSelectionRange(T.value.length,T.value.length),H())}function Zr(){j<0||(j+=1,j>=Z.length?(j=-1,T.value=""):T.value=Z[j],T.setSelectionRange(T.value.length,T.value.length),H())}T.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault(),Wn();return}if(e.key==="ArrowUp"){e.preventDefault(),Qr();return}if(e.key==="ArrowDown"){e.preventDefault(),Zr();return}if(e.key==="c"&&e.ctrlKey&&!e.altKey&&!e.metaKey){if(T.selectionStart!==T.selectionEnd)return;let t=E&&E.selectionText&&E.selectionText();if(t&&t.length>0&&navigator.clipboard){e.preventDefault(),navigator.clipboard.writeText(t).catch(()=>{});return}e.preventDefault(),T.value="",j=-1,H();return}if(e.key==="u"&&e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault(),T.value="",H();return}if(e.key==="w"&&e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault(),T.value=T.value.replace(/\s*\S+$/,""),H();return}});T.addEventListener("input",()=>H());T.addEventListener("keyup",e=>{(e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="Home"||e.key==="End")&&H()});document.addEventListener("keydown",e=>{e.target!==T&&(e.target&&e.target.closest&&(e.target.closest("#crt-panel")||e.target.closest("#bar")||e.target.matches("input, select, textarea, button"))||e.metaKey||e.ctrlKey||e.altKey||e.key.length!==1&&!["Backspace","Enter","ArrowUp","ArrowDown"].includes(e.key)||T.focus())});Object.defineProperty(window,"__eigenLog",{get(){return le},configurable:!0});window.__eigenSend=e=>Wn(String(e??""));window.__eigenNotify=e=>Y(String(e??""));window.__eigenConsole="log";A&&rt&&mn(rt,A,()=>{Kt(),mt()});Q&&Q.addEventListener("click",()=>{A&&(A.enabled=!A.enabled,Kt(),mt())});var Le=document.getElementById("theme-picker");async function eo(){if(!Le)return;let e;try{e=await kt()}catch(o){console.error("[eigenmoo] themes index",o);return}let t=new Map;for(let o of e)t.has(o.family)||t.set(o.family,[]),t.get(o.family).push(o);let n=document.createDocumentFragment();for(let[o,r]of Array.from(t).sort((i,a)=>i[0].localeCompare(a[0]))){let i=document.createElement("optgroup");i.label=o;let a=c=>c===""?0:c==="Contrast"?1:2;for(let c of r.sort((s,d)=>a(s.variant)-a(d.variant))){let s=document.createElement("option");s.value=c.slug,s.textContent=c.variant?o+" ("+c.variant+")":o,i.appendChild(s)}n.appendChild(i)}Le.replaceChildren(n),e.some(o=>o.slug===te)||(te=Ct),Le.value=te,Le.addEventListener("change",()=>{Ht(Le.value)})}Mn&&rt&&Mn.addEventListener("click",()=>{rt.classList.toggle("open")});function ht(e){document.body.classList.toggle("settings-open",!!e),Ie&&(Ie.classList.toggle("on",!!e),Ie.setAttribute("aria-expanded",e?"true":"false"))}Ie&&Ie.addEventListener("click",()=>{ht(!document.body.classList.contains("settings-open"))});Bn&&Bn.addEventListener("click",()=>ht(!1));An&&An.addEventListener("click",()=>ht(!1));document.addEventListener("keydown",e=>{e.key==="Escape"&&document.body.classList.contains("settings-open")&&ht(!1)});eo();Ht(te);var Ft=null;(async()=>{try{for(Ft=await kn({mountEl:Mt,tabsEl:Ur,statusEl:zr,saveBtn:Nr,closeBtn:jr,onExpandPane:()=>{ee&&ee.isCollapsed()&&(ee.setCollapsed(!1),Gt(),V())},onMobileSwitchToEditor:()=>{On&&matchMedia("(pointer: coarse)").matches&&On.show("editor")}}),Ae=Ft.controller,Ae.setOption("fontSize",K),window.__eigenEditor=Ft;it.length;)jn(it.shift());if(at){let e=await Yn();e&&Tt({xml:at,host:E,editor:Ae,mcs:e})}}catch(e){console.error("[eigenmoo] editor pane boot",e),Mt&&(Mt.textContent="Editor unavailable: "+(e&&e.message?e.message:e))}})();try{document.body.classList.add("gpu"),await new Promise(e=>requestAnimationFrame(e)),E=await Jr(),window.__eigenConsole="spiritty",window.__eigenTerm=E,V(),mt(),W("Spiritty GPU console",E.version()),T.focus()}catch(e){console.warn("spiritty unavailable, using text console",e),document.body.classList.remove("gpu"),window.__eigenConsole="log",E=null,Y("Spiritty GPU console unavailable ("+(e&&e.message?e.message:e)+`).\r
-Text console active.\r
-`)}W("loading EigenMOO");M=await Ar({onNotify(e){try{Y(e)}catch(t){console.error("[eigenmoo] onNotify",t)}},onPanic(e){Wr(e)},print(e){console.log(e)},printErr(e){console.warn(e)}});window.__eigenModule=M;var X=null;!zt&&!dt&&(X=await ut.load(ne));var Me=Yt(ne);function Vn(e){let t=M._malloc(e.length);M.HEAPU8.set(e,t);let n=M._eigen_start(t,e.length);return M._free(t),n}async function Jn(){W("loading database",Me);let e=await fetch(Me);if(!e.ok)throw Y("fetch failed: "+e.status+" "+Me+`\r
-`),new Error("db");let t=new Uint8Array(await e.arrayBuffer());return W("loaded",t.length,"bytes from",Me),t}var ue,Ut=!1;!zt&&X?.core?(ue=X.core,W("restored",X.url||ne,"from",X.backend,ue.length,"bytes"),ft("restored "+(X.url||ne)+" from "+X.backend+" ("+ue.length+` bytes)
-`),Ut=!0):ue=await Jn();var ct=Vn(ue);ct!==0&&Ut&&(W("restored snapshot failed, loading original",Me),ft(`restored snapshot failed; loading original database
-`),X=null,Ut=!1,ue=await Jn(),ct=Vn(ue));if(ct!==0)throw Y("eigen_start failed: "+ct+`\r
-`),new Error("start");V();try{!zt&&X?.files&&Zt(M.FS,X.files)}catch(e){W("file restore failed",e&&e.message?e.message:e)}var lt=dt?"off":ut.available?"pending":"none";tt.textContent=lt;tt.className=lt==="none"||lt==="off"?"":"ok";var Dt=!1;async function Qn(){if(!$||Dt)return-1;Dt=!0;let e=-1;try{re("checkpoint",()=>{e=M._eigen_checkpoint()})}finally{Dt=!1}return e}async function De(){if(dt||await Qn()<0)return;let t=Qt(M.FS);t.url=ne;let n=await ut.save(t);n&&(lt=n,tt.textContent=n,tt.className="ok")}window.__eigenCheckpoint=De;function Pe(e){return(e<10?"0":"")+e}function Un(){let e=new Date;return e.getFullYear()+Pe(e.getMonth()+1)+Pe(e.getDate())+"-"+Pe(e.getHours())+Pe(e.getMinutes())+Pe(e.getSeconds())}async function Zn(){let e=document.getElementById("save-db");e&&(e.disabled=!0);try{let t=await Qn();if(t<0){Y(`\r
-*** save .db: checkpoint failed\r
-`);return}let n=M.FS.readFile("/core.db"),o=new Blob([n],{type:"application/octet-stream"}),r=URL.createObjectURL(o),i=document.createElement("a");i.href=r,i.download="core-"+Un()+".db",document.body.appendChild(i),i.click(),document.body.removeChild(i),setTimeout(()=>URL.revokeObjectURL(r),1e4),W("saved core-"+Un()+".db ("+t+" bytes)")}catch(t){console.error("[eigenmoo] saveDb",t),Y(`\r
-*** save .db: `+(t&&t.message?t.message:t)+`\r
-`)}finally{e&&(e.disabled=!1)}}window.__eigenSaveDb=Zn;document.getElementById("save-db")?.addEventListener("click",Zn);function er(){$&&(re("pump",()=>{M._eigen_pump(0)}),$&&requestAnimationFrame(er))}for(let e=0;e<12&&$;e++)re("pump",()=>{M._eigen_pump(0)});requestAnimationFrame(er);dt||await De();window.__eigenReady=!0;W("ready. telnet loopback is live; ;expr is wizard eval after login.");W("curl() uses window.fetch. fileio uses MEMFS /files (persisted).");W("?db=gh:user/repo@ref/path.db  ?fresh=1 skips a saved world.  ?shader=0 disables CRT.");T.focus();E&&H();setInterval(De,3e4);addEventListener("pagehide",()=>{De()});addEventListener("visibilitychange",()=>{document.visibilityState==="hidden"&&De()});
+  const lines = String(detail.content ?? '').split('\n');
+  mcp.sendMultiline('dns-org-mud-moo-simpleedit', 'set',
+    { reference: detail.reference, type: detail.mcpType || 'moo-code' },
+    { content: lines });
+  try { window.__eigenEditor?.saved(detail.reference); }
+  catch (err) { console.error('[eigenmoo] saved()', err); }
+});
+
+/* Collector for both MCP simpleedit (Phase F) and the pre-MCP legacy
+ * #$#edit protocol (handled by legacy-edit.js). A reference opened via
+ * legacy edit is remembered here so the save path can emit the right
+ * `<upload>\n<content>\n.\n` form instead of an MCP `-set` frame. */
+const legacyEditRefs = new Set();
+function openLegacyEdit({ reference, name, content, mcpType }) {
+  legacyEditRefs.add(reference);
+  const pane = window.__eigenEditor;
+  if (pane) pane.open(reference, content, name, mcpType);
+  else pendingSimpleEdits.push({ args: new Map([
+    ['reference', reference], ['name', name], ['type', mcpType],
+    ['content', content.split('\n')],
+  ]) });
+}
+
+function splitOob(s) {
+  const vis = [];
+  for (const line of String(s).split(/(?<=\r?\n)/)) {
+    if (/^\s*#\$#/.test(line)) {
+      /* Try MCP first (the modern path). mcp.feed returns false for
+       * `#$#` lines that aren't valid MCP (not our registered packages,
+       * not a known MCP verb). Those fall through to the legacy-edit
+       * handler, which recognizes `#$# edit name: ... upload: ...`. */
+      if (mcp.feed(line)) continue;
+      if (feedLegacyEdit(line, { onOpen: openLegacyEdit })) continue;
+      console.info('[oob]', line.replace(/\r?\n$/, ''));
+      continue;
+    }
+    /* Non-OOB line. If we're mid-legacy-edit, the server is streaming
+     * verb content — feed each line into the collector instead of the
+     * visible transcript. */
+    if (inLegacyEdit() && feedLegacyEdit(line, { onOpen: openLegacyEdit })) {
+      continue;
+    }
+    vis.push(line);
+  }
+  return vis.join('');
+}
+
+const ARIA_LOG_CAP = 500;
+let ariaLogLines = 0;
+function appendTranscript(s) {
+  transcript += s;
+  if (!ariaLogEl) return;
+  /* Mirror into the aria-live region so AT users get new output read out.
+   * Cap at ~500 lines by trimming leading nodes to keep screen readers
+   * responsive; the visual terminal still has full history. */
+  for (const line of String(s).split(/\r?\n/)) {
+    if (!line) continue;
+    const p = document.createElement('div');
+    p.textContent = line;
+    ariaLogEl.appendChild(p);
+    ariaLogLines++;
+  }
+  while (ariaLogLines > ARIA_LOG_CAP && ariaLogEl.firstChild) {
+    ariaLogEl.removeChild(ariaLogEl.firstChild);
+    ariaLogLines--;
+  }
+}
+
+function paintLog() {
+  logEl.textContent = transcript;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* VT line editor: the prompt line is rendered IN the terminal buffer,
+ * not by a separate HTML form. cmdEl is an off-screen <input> that
+ * acts as the keyboard sink — native handling gives us IME, paste,
+ * and the mobile soft keyboard for free. Every time its value or
+ * cursor changes we repaint the prompt line in the terminal with
+ * VT sequences.
+ *
+ * Stick-to-bottom: DECSTBM reserves the last row for the prompt and
+ * confines MOO scrolling to the rows above it. mooRow/mooCol track
+ * where MOO's cursor is inside the region so we can restore it
+ * before writing new MOO bytes (our prompt paint moves the real
+ * cursor to the prompt row, which would otherwise collide with the
+ * next MOO write). */
+const PROMPT = '\x1b[32m>\x1b[0m '; /* green ">" — IBM Plex Mono doesn't ship U+276F */
+let promptShown = false;
+let mooRow = 0, mooCol = 0;        /* 0-based tracking of MOO cursor */
+let promptRows = 0;                /* row count DECSTBM was last set for */
+
+function setPromptScrollRegion() {
+  if (!term) return;
+  const rows = term.handle.rows();
+  if (rows <= 1 || rows === promptRows) return;
+  /* DECSTBM uses 1-based rows. Region is 1..rows-1; prompt sits on
+   * row `rows` outside the region so scrolling can't evict it.
+   * DECSTBM also homes the cursor to (0,0), so restore to the
+   * current mooRow/mooCol afterwards. */
+  term.write('\x1b[1;' + (rows - 1) + 'r\x1b[' + (mooRow + 1) + ';' + (mooCol + 1) + 'H');
+  promptRows = rows;
+}
+
+function editorEcho() {
+  if (!term) return;
+  setPromptScrollRegion();
+  const rows = term.handle.rows();
+  const val = cmdEl.value;
+  const cur = cmdEl.selectionStart ?? val.length;
+  /* Jump to the prompt row (absolute CUP, outside the DECSTBM region
+   * so no scroll surprises), erase, paint, position caret within the
+   * painted buffer. The real cursor ends up on the prompt row — the
+   * next MOO write's editorErase moves it back to mooRow/mooCol. */
+  let seq = '\x1b[' + rows + ';1H\x1b[2K' + PROMPT + val;
+  const back = val.length - cur;
+  if (back > 0) seq += '\x1b[' + back + 'D';
+  term.write(seq);
+  promptShown = true;
+}
+
+function editorErase() {
+  if (!term || !promptShown) return;
+  /* Clear the prompt row then put the cursor back where MOO left off
+   * so the next write() advances from the right spot. */
+  const rows = term.handle.rows();
+  term.write('\x1b[' + rows + ';1H\x1b[2K\x1b[' +
+             (mooRow + 1) + ';' + (mooCol + 1) + 'H');
+  promptShown = false;
+}
+
+function write(s) {
+  if (s == null || s === '') return;
+  const vis = splitOob(s);
+  if (!vis) return;
+  appendTranscript(vis);
+  try {
+    if (term) {
+      editorErase();
+      term.write(toVT(vis));
+      /* Snapshot where MOO's cursor landed — editorErase will restore
+       * to this on the next pause. */
+      try {
+        const c = term.handle.getCursor();
+        mooRow = c.row; mooCol = c.col;
+      } catch { /* ignore */ }
+      if (!panicked) editorEcho();
+    } else {
+      paintLog();
+    }
+  } catch (err) {
+    console.error('[eigenmoo] term.write', err);
+    try { paintLog(); } catch { /* ignore */ }
+  }
+}
+
+function hostLog(...args) {
+  console.info('[eigenmoo]', ...args);
+}
+
+let panicked = false;
+function showPanic(msg) {
+  const text = String(msg || 'panic');
+  console.error('[eigenmoo] PANIC', text);
+  write('\r\n\x1b[1;31m*** PANIC: ' + text + '\x1b[0m\r\n');
+  if (panicked) return;
+  panicked = true;
+  let bar = document.getElementById('panic-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'panic-bar';
+    bar.setAttribute('role', 'alert');
+    bar.style.cssText =
+      'background:#4a1818;color:#ffd0d0;border-bottom:1px solid #8a2828;' +
+      'padding:6px 10px;font-size:12px;flex-shrink:0;display:flex;gap:10px;align-items:center;';
+    bar.innerHTML =
+      '<span style="color:#ff8080;font-weight:700">PANIC</span>' +
+      '<span id="panic-msg" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>' +
+      '<span style="color:#b89898">state may be corrupt; download .db and reload</span>';
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  const msgEl = document.getElementById('panic-msg');
+  if (msgEl) msgEl.textContent = text;
+  if (cmdEl) {
+    cmdEl.disabled = true;
+    cmdEl.placeholder = 'input disabled after panic — reload';
+  }
+}
+
+function go(spec, extra) {
+  const q = new URLSearchParams();
+  q.set('db', spec || BUNDLED_DB);
+  if (extra) for (const [k, v] of Object.entries(extra)) q.set(k, v);
+  const s = q.toString();
+  location.search = s ? '?' + s : '';
+}
+
+presetEl.addEventListener('change', () => {
+  if (presetEl.value) go(presetEl.value, { fresh: '1' });
+});
+document.getElementById('load').addEventListener('click', () => {
+  go(dburlEl.value.trim() || BUNDLED_DB, { fresh: '1' });
+});
+document.getElementById('reset').addEventListener('click', async () => {
+  await persist.clear();
+  go(dbSpec, { fresh: '1' });
+});
+
+/* Submit the current prompt line to MOO. Called from cmdEl's Enter
+ * keydown and from window.__eigenSend (programmatic smokes). Reads
+ * cmdEl.value directly so dispatches that set .value without firing
+ * an input event (e.g. the browser-smoke keystroke test) still work. */
+function editorSubmit(override) {
+  const text = override != null ? String(override) : cmdEl.value;
+  /* Echo the submitted line into the terminal — scrolls into history
+   * via the newline, inside the DECSTBM region so the prompt row is
+   * safe. Capture the new MOO cursor afterwards so a following MOO
+   * write pauses the prompt back to the right spot. */
+  if (term) {
+    editorErase();
+    if (!suppressEcho) term.write(PROMPT + text + '\r\n');
+    try {
+      const c = term.handle.getCursor();
+      mooRow = c.row; mooCol = c.col;
+    } catch { /* ignore */ }
+  }
+  if (!suppressEcho) appendTranscript(text ? '> ' + text + '\n' : '\n');
+  if (text) {
+    history.push(text);
+    if (history.length > 200) history.shift();
+  }
+  histIdx = -1;
+  cmdEl.value = '';
+  withWasm('input', () => {
+    Module.ccall('eigen_input', null, ['string'], [text]);
+  });
+  if (term && !panicked) editorEcho();
+}
+
+function attachPointer(host) {
+  const el = host.element;
+  const hitTest = (ev) => {
+    const rect = el.getBoundingClientRect();
+    const cw = host.cellW || CELL_W;
+    const ch = host.cellH || CELL_H;
+    const col = Math.max(0, Math.min(host.handle.cols() - 1,
+      Math.floor((ev.clientX - rect.left) / cw)));
+    const row = Math.max(0, Math.min(host.handle.rows() - 1,
+      Math.floor((ev.clientY - rect.top) / ch)));
+    return { row, col };
+  };
+
+  /* Mouse-reporting mode bits (see spiritty.d.ts): any non-zero value in the
+   * low nibble means the app wants click/motion events. SGR/URXVT bits alone
+   * don't enable reporting, they just change the encoding. */
+  const reportingActive = () => (host.mouseMode() & 0x0F) !== 0;
+
+  let dragging = false;
+  const onMouseDown = (ev) => {
+    const { row, col } = hitTest(ev);
+    /* Ctrl/Cmd-click on an OSC 8 hyperlink → open in a new tab. Wins over
+     * both mouse-reporting and selection to match xterm/VS Code. */
+    if ((ev.ctrlKey || ev.metaKey) && ev.button === 0) {
+      const uri = host.uriAt(row, col);
+      if (uri) {
+        ev.preventDefault();
+        try { window.open(uri, '_blank', 'noopener,noreferrer'); }
+        catch (err) { console.error('[eigenmoo] open uri', err); }
+        return;
+      }
+    }
+    /* Shift-click bypasses mouse reporting so the user can always select.
+     * Matches xterm's shift-override. */
+    if (reportingActive() && !ev.shiftKey) {
+      ev.preventDefault();
+      host.sendMouse(row, col, ev.button, true);
+      return;
+    }
+    if (ev.button === 0) {
+      const mode = ev.detail >= 3 ? 3 : ev.detail === 2 ? 2 : 1;
+      host.selectionBegin(row, col, mode);
+      dragging = true;
+    }
+  };
+  const onMouseMove = (ev) => {
+    if (reportingActive() && !ev.shiftKey) {
+      const { row, col } = hitTest(ev);
+      /* Button 3 = motion-over-no-button (xterm encoding); the C side
+       * drops it unless DECSET 1002/1003 is active. */
+      host.sendMouse(row, col, 3, false);
+      return;
+    }
+    if (!dragging) return;
+    const { row, col } = hitTest(ev);
+    host.selectionExtend(row, col);
+  };
+  const onMouseUp = (ev) => {
+    const { row, col } = hitTest(ev);
+    if (reportingActive() && !ev.shiftKey) {
+      host.sendMouse(row, col, ev.button, false);
+      return;
+    }
+    if (ev.button === 0 && dragging) {
+      dragging = false;
+      const text = host.selectionText();
+      if (text.length > 0 && navigator.clipboard)
+        void navigator.clipboard.writeText(text);
+    }
+  };
+  el.addEventListener('mousedown', onMouseDown);
+  el.addEventListener('mousemove', onMouseMove);
+  el.addEventListener('mouseup', onMouseUp);
+
+  /* Hover: show the link-cursor on OSC 8 cells (also hints at Ctrl-click). */
+  el.addEventListener('mousemove', (ev) => {
+    const { row, col } = hitTest(ev);
+    const uri = host.uriAt(row, col);
+    el.style.cursor = uri && (ev.ctrlKey || ev.metaKey) ? 'pointer' : '';
+    if (uri) el.title = uri;
+    else el.removeAttribute('title');
+  });
+
+  /* Wheel = scrollback viewport by default. When the app has DECSET 1000+
+   * on, the wheel reports as mouse buttons 64/65 instead (xterm). Shift
+   * bypasses reporting and always scrolls the viewport. */
+  el.addEventListener('wheel', (ev) => {
+    const dy = ev.deltaY || 0;
+    if (dy === 0) return;
+    if (reportingActive() && !ev.shiftKey) {
+      const { row, col } = hitTest(ev);
+      ev.preventDefault();
+      host.sendMouse(row, col, dy > 0 ? 65 : 64, true);
+      return;
+    }
+    ev.preventDefault();
+    host.scrollLines(Math.sign(dy) * -3);
+  }, { passive: false });
+
+  /* Paste → canvas: route into the terminal, which wraps bracketed when
+   * DECSET 2004 is on. Stops the browser from pasting into the <input>. */
+  el.addEventListener('paste', (ev) => {
+    const data = ev.clipboardData && ev.clipboardData.getData('text/plain');
+    if (!data) return;
+    ev.preventDefault();
+    try { host.sendPaste(data); }
+    catch (err) { console.error('[eigenmoo] paste', err); }
+  });
+
+  /* Click anywhere in the canvas → focus the command line. Keeps the IME
+   * and line-buffer story unified (#cmd is where typing accumulates) while
+   * the canvas is where the user visually "lives." Skip the refocus when
+   * Spiritty has an active selection: window.getSelection() is the DOM
+   * selection, not Spiritty's, so after a drag-select we were stealing
+   * focus (and the user's chance to Ctrl-C from the canvas). */
+  el.addEventListener('click', (ev) => {
+    if (ev.button !== 0) return;
+    const sel = host.selectionText && host.selectionText();
+    if (sel && sel.length > 0) return;
+    try { cmdEl.focus(); } catch { /* ignore */ }
+  });
+
+  /* Touch model: vertical drag scrolls the scrollback; a stationary tap
+   * focuses the input so the soft keyboard pops. A tap must focus() inside
+   * the user-gesture callback or iOS Safari refuses to open the keyboard;
+   * touchend-from-the-same-sequence still counts as that gesture. */
+  let touchY0 = null;
+  let touchScrolled = false;
+  let touchLineAccum = 0;
+  el.addEventListener('touchstart', (ev) => {
+    if (ev.touches.length !== 1) { touchY0 = null; return; }
+    touchY0 = ev.touches[0].clientY;
+    touchScrolled = false;
+    touchLineAccum = 0;
+  }, { passive: true });
+  el.addEventListener('touchmove', (ev) => {
+    if (touchY0 == null || ev.touches.length !== 1) return;
+    const dy = ev.touches[0].clientY - touchY0;
+    if (!touchScrolled && Math.abs(dy) < 8) return;
+    touchScrolled = true;
+    ev.preventDefault();
+    const ch = host.cellH || CELL_H;
+    /* Drag down reveals earlier lines (positive scrollLines = up into
+     * history), matching the wheel direction above. */
+    const totalLines = Math.trunc(dy / ch);
+    const step = totalLines - touchLineAccum;
+    if (step !== 0) {
+      host.scrollLines(step);
+      touchLineAccum = totalLines;
+    }
+  }, { passive: false });
+  el.addEventListener('touchend', () => {
+    if (touchY0 != null && !touchScrolled) {
+      showKeyboard();
+    }
+    touchY0 = null;
+  }, { passive: true });
+}
+
+let lastFit = { cols: 0, rows: 0, w: 0, h: 0 };
+let lastNaws = { cols: 0, rows: 0 };
+let pendingNaws = null;
+let wasmLive = true;
+let wasmDepth = 0;
+
+function wasmTrap(err, where) {
+  wasmLive = false;
+  console.error('[eigenmoo] wasm trap in ' + where, err);
+  write('\r\n*** wasm crash in ' + where + ' — reload. Add ?fresh=1 to skip a saved world.\r\n');
+}
+
+function flushNaws() {
+  if (!pendingNaws || !wasmLive || wasmDepth) return;
+  const p = pendingNaws;
+  pendingNaws = null;
+  sendNaws(p.cols, p.rows);
+}
+
+function withWasm(where, fn) {
+  if (!wasmLive || !Module) return;
+  if (wasmDepth) return;
+  wasmDepth++;
+  try { fn(); }
+  catch (err) { wasmTrap(err, where); }
+  finally {
+    wasmDepth--;
+    if (wasmDepth === 0) flushNaws();
+  }
+}
+
+function sendNaws(cols, rows) {
+  if (!Module || !Module._eigen_naws || !wasmLive) return;
+  cols = cols | 0;
+  rows = rows | 0;
+  if (cols < 1 || rows < 1) return;
+  if (cols === lastNaws.cols && rows === lastNaws.rows) return;
+  if (wasmDepth) {
+    pendingNaws = { cols, rows };
+    return;
+  }
+  lastNaws = { cols, rows };
+  withWasm('naws', () => { Module._eigen_naws(cols, rows); });
+}
+
+function fitTerm() {
+  /* The mobile editor hides the terminal. Do not resize its grid to the
+   * minimum dimensions while its container has no layout box. */
+  if (!term || !wrap.getClientRects().length) return;
+  const cw = term.cellW || CELL_W;
+  const ch = term.cellH || CELL_H;
+  const { cols, rows } = sizeCanvas(canvas, wrap, cw, ch);
+  if (sizeEl) sizeEl.textContent = cols + '×' + rows;
+  if (fontSizeEl) fontSizeEl.textContent = String(fontPx);
+  const same = cols === lastFit.cols && rows === lastFit.rows &&
+               canvas.width === lastFit.w && canvas.height === lastFit.h;
+  if (!same) {
+    if (promptShown) editorErase();
+    lastFit = { cols, rows, w: canvas.width, h: canvas.height };
+    term.resize(cols, rows);
+    term.resizeFramebuffer(canvas.width, canvas.height);
+    const cursor = term.handle.getCursor();
+    mooRow = cursor.row; mooCol = cursor.col;
+    /* Row count changed — the DECSTBM we last set is stale. Force
+     * setPromptScrollRegion to re-emit on the next editorEcho. */
+    promptRows = 0;
+    if (!panicked) editorEcho();
+  }
+  if (crtOut) {
+    crtOut.style.width = canvas.style.width;
+    crtOut.style.height = canvas.style.height;
+  }
+  sendNaws(cols, rows);
+}
+
+function setFontPx(next) {
+  fontPx = Math.max(10, Math.min(32, next | 0));
+  try { localStorage.setItem('eigenmoo.fontSize', String(fontPx)); } catch { /* ignore */ }
+  if (fontSizeEl) fontSizeEl.textContent = String(fontPx);
+  if (!term || !term.loadFont) {
+    fitTerm();
+    return;
+  }
+  if (term.loadFont(null, fontPx)) {
+    lastFit = { cols: 0, rows: 0, w: 0, h: 0 };
+    fitTerm();
+  }
+}
+
+document.getElementById('font-dec').addEventListener('click', () => setFontPx(fontPx - 1));
+document.getElementById('font-inc').addEventListener('click', () => setFontPx(fontPx + 1));
+
+function setEditorFontPx(next) {
+  editorFontPx = Math.max(10, Math.min(32, next | 0));
+  try { localStorage.setItem('eigenmoo.editorFontSize', String(editorFontPx)); } catch { /* ignore */ }
+  document.documentElement.style.setProperty('--editor-font-size', editorFontPx + 'px');
+  if (editorFontSizeEl) editorFontSizeEl.textContent = String(editorFontPx);
+  editorCtl?.setOption('fontSize', editorFontPx);
+}
+document.getElementById('editor-font-dec').addEventListener('click', () => setEditorFontPx(editorFontPx - 1));
+document.getElementById('editor-font-inc').addEventListener('click', () => setEditorFontPx(editorFontPx + 1));
+
+/* Splitter + mobile tabs. Dragging the splitter changes the terminal
+ * pane's width; onResize refits the canvas so the terminal reflows to
+ * its new column count. Mobile stacks the panes under a tab bar — we
+ * refit after a tab change for the same reason. */
+const split = initSplit({
+  workspace: workspaceEl,
+  term: wrap,
+  handle: splitHandleEl,
+  editor: editorWrapEl,
+  onResize: () => fitTerm(),
+});
+const mobile = initMobile({
+  tabTerm: mobileTabTermEl,
+  tabEditor: mobileTabEditorEl,
+  onChange: () => fitTerm(),
+});
+/* Open documents do not survive a reload, so a saved mobile editor view
+ * cannot be shown until a document arrives. */
+if (mobile && mobile.current() === 'editor') mobile.show('term');
+
+function paintLayoutBtn() {
+  if (!layoutBtnEl || !split) return;
+  const hidden = split.isCollapsed();
+  layoutBtnEl.textContent = 'editor: ' + (hidden ? 'off' : 'on');
+  layoutBtnEl.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+  layoutBtnEl.title = hidden ? 'Show the editor pane' : 'Hide the editor pane';
+}
+paintLayoutBtn();
+if (layoutBtnEl) {
+  layoutBtnEl.addEventListener('click', () => {
+    if (!split) return;
+    split.setCollapsed(!split.isCollapsed());
+    paintLayoutBtn();
+    fitTerm();
+  });
+}
+
+function paintCrt() {
+  const on = !!(crt && crt.enabled);
+  document.body.classList.toggle('crt-on', on);
+  if (crtEl) {
+    crtEl.classList.toggle('on', on);
+    crtEl.textContent = on ? 'CRT' : 'flat';
+  }
+  canvas.style.imageRendering = on ? 'auto' : 'pixelated';
+  if (on && crt && term) {
+    try { crt.blit(canvas, crtOut); }
+    catch (err) {
+      /* On first failure: disable and persist so the next page load
+       * doesn't retry a GPU the device can't allocate for (common
+       * on budget mobile). Loud console.error so the issue is
+       * visible when the user opens devtools. */
+      console.error('[eigenmoo] CRT shader disabled after blit failure', err);
+      crt.enabled = false;
+      try { persistCrt(); } catch { /* ignore */ }
+      document.body.classList.remove('crt-on');
+      if (crtEl) {
+        crtEl.classList.remove('on');
+        crtEl.textContent = 'flat';
+      }
+    }
+  }
+}
+
+function persistCrt() {
+  if (crt) saveCrtPrefs(crt.snapshot());
+}
+
+/* Terminal → VM byte stream. Covers special-key VT sequences the user
+ * typed (F-keys, Ctrl+arrow, SGR mouse reports), bracketed-paste runs,
+ * and anything else the C side emits as SP_EV_DATA. Decoded from UTF-8
+ * because the C side only knows bytes. */
+function routeInputBytes(bytes) {
+  if (!bytes || !bytes.length || !wasmLive || !Module) return;
+  let s;
+  try { s = new TextDecoder('utf-8').decode(bytes); }
+  catch (err) { console.error('[eigenmoo] decode input', err); return; }
+  withWasm('input', () => {
+    Module.ccall('eigen_input', null, ['string'], [s]);
+  });
+}
+
+/* Page-wide theming: one .tmTheme XML drives the terminal palette, the
+ * editor theme (once it's mounted), AND the chrome variables consumed by
+ * index.html's CSS. See web/theme.md for the ANSI synthesis table. */
+let themeSlug = DEFAULT_THEME_SLUG;
+try {
+  const saved = localStorage.getItem('eigenmoo.theme');
+  if (saved) themeSlug = migrateLegacyThemePref(saved);
+} catch { /* ignore */ }
+let mcsModule = null;     /* resolved lazily — Phase D imports it for the editor */
+let editorCtl = null;     /* set by editor-pane.js when the editor mounts */
+let currentThemeXml = null;
+
+async function ensureMcsLoaded() {
+  if (mcsModule) return mcsModule;
+  try { mcsModule = await import('./vendor/mcs/mcs.mjs'); }
+  catch (err) { console.warn('[eigenmoo] mcs bundle missing', err); return null; }
+  return mcsModule;
+}
+
+async function applyThemeBySlug(slug) {
+  const switching = term && currentThemeXml && slug !== themeSlug;
+  themeSlug = slug;
+  try { localStorage.setItem('eigenmoo.theme', slug); } catch { /* ignore */ }
+  try {
+    const [xml, mcs] = await Promise.all([loadThemeByName(slug), ensureMcsLoaded()]);
+    if (!mcs) return;
+    currentThemeXml = xml;
+    const painted = applyPageTheme({ xml, host: term, editor: editorCtl, mcs });
+    /* Spiritty cells store absolute RGB resolved at parse time, so the
+     * new palette only affects new output. Restyle the existing buffer
+     * by clearing and replaying the last ~50 KB of the transcript —
+     * enough to cover the visible scrollback without choking on hours
+     * of history. The new palette applies to the replayed bytes. */
+    if (switching) restyleTerminalBuffer(painted);
+  } catch (err) { console.error('[eigenmoo] applyThemeBySlug', err); }
+}
+
+function restyleTerminalBuffer(painted) {
+  if (!term) return;
+  const replay = transcript.length > 50000
+    ? transcript.slice(transcript.length - 50000)
+    : transcript;
+  try {
+    /* Prepend OSC 10 (default fg) + OSC 11 (default bg) so the
+     * subsequent 2J erase uses the NEW theme's bg, not the stale one
+     * stored on the renderer side. The ST terminator (ESC \) is more
+     * widely supported than BEL on strict parsers. */
+    let prefix = '';
+    if (painted?.bg) prefix += '\x1b]11;' + painted.bg + '\x1b\\';
+    if (painted?.fg) prefix += '\x1b]10;' + painted.fg + '\x1b\\';
+    /* 2J clears the viewport, 3J wipes scrollback, H homes the cursor.
+     * DECSTBM stays intact; we clear promptRows so the prompt row gets
+     * re-emitted on the next editorEcho. */
+    term.write(new TextEncoder().encode(prefix + '\x1b[2J\x1b[3J\x1b[H'));
+    if (replay) term.write(new TextEncoder().encode(toVT(replay)));
+    mooRow = term.handle.rows() - 2;
+    mooCol = 0;
+    promptRows = 0;
+    if (!panicked) editorEcho();
+  } catch (err) { console.error('[eigenmoo] restyle', err); }
+}
+
+async function bootSpiritty() {
+  const est = estimateCell(fontPx);
+  const { cols, rows } = sizeCanvas(canvas, wrap, est.w, est.h);
+  const host = await SpirittyHost.create({
+    canvas,
+    options: { cols, rows, fontSize: fontPx, fontFamily: 'IBM Plex Mono' },
+  });
+  if (fontPx !== 16) host.loadFont(null, fontPx);
+  attachPointer(host);
+  host.onInput = routeInputBytes;
+  host.onTitle = (text) => {
+    document.title = text ? 'EigenMOO — ' + text : 'EigenMOO';
+  };
+  host.onBell = () => {
+    /* One-frame border flash on the terminal frame (overflow:hidden on the
+     * frame would clip any shadow applied to the canvas itself). */
+    const frame = document.getElementById('term-frame');
+    if (!frame) return;
+    frame.style.boxShadow = '0 0 0 2px #e8c07a, 0 28px 80px rgba(0,0,0,0.55), inset 0 0 90px rgba(255,170,70,0.035)';
+    setTimeout(() => { frame.style.boxShadow = ''; }, 120);
+  };
+  /* OSC 52 (set clipboard). The terminal has already base64-decoded and
+   * validated the payload; our job is to hand it to the system clipboard.
+   * Target 'p' is the X11 PRIMARY selection; the web clipboard API only
+   * has one buffer so we treat all non-query targets the same. */
+  host.onClipboard = (text, _targets) => {
+    if (!text) return;
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      console.warn('[eigenmoo] OSC 52: no clipboard API; dropping');
+      return;
+    }
+    navigator.clipboard.writeText(text).catch((err) => {
+      /* Write can reject if the document isn't focused or the browser
+       * requires a user gesture — both are normal; log and move on. */
+      console.warn('[eigenmoo] OSC 52 write refused', err);
+    });
+  };
+  /* Canvas keyboard lane. The canvas has tabindex=0 so it can hold focus;
+   * when it does, typed keys route through spiritty → onInput → the VM
+   * for curses-style TUI apps. The visible <input id="cmd"> keeps its
+   * line-buffered form-submit path untouched — attaching the terminal
+   * keyboard to cmdEl would have attachKeyboard's own preventDefault
+   * swallow Enter/Backspace/arrows before the form could see them, which
+   * is exactly how PR 3 shipped. */
+  host.attachKeyboard(canvas);
+  host.onFrame = () => { if (crt && crt.enabled) paintCrt(); };
+  host.start();
+  /* Apply the current Rainglow theme once the host is live. The call is
+   * async because it loads an XML file + lazy-imports the mcs bundle for
+   * the CM6 theme converter; fire-and-forget is fine, we don't gate the
+   * boot on it. */
+  void applyThemeBySlug(themeSlug);
+  new ResizeObserver(() => fitTerm()).observe(wrap);
+  return host;
+}
+
+function editorHistoryUp() {
+  if (!history.length) return;
+  if (histIdx < 0) histIdx = history.length;
+  histIdx = Math.max(0, histIdx - 1);
+  cmdEl.value = history[histIdx] || '';
+  cmdEl.setSelectionRange(cmdEl.value.length, cmdEl.value.length);
+  editorEcho();
+}
+
+function editorHistoryDown() {
+  if (histIdx < 0) return;
+  histIdx += 1;
+  if (histIdx >= history.length) {
+    histIdx = -1;
+    cmdEl.value = '';
+  } else {
+    cmdEl.value = history[histIdx];
+  }
+  cmdEl.setSelectionRange(cmdEl.value.length, cmdEl.value.length);
+  editorEcho();
+}
+
+cmdEl.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    editorSubmit();
+    return;
+  }
+  if (ev.key === 'ArrowUp') { ev.preventDefault(); editorHistoryUp(); return; }
+  if (ev.key === 'ArrowDown') { ev.preventDefault(); editorHistoryDown(); return; }
+  if (ev.key === 'c' && ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    if (cmdEl.selectionStart !== cmdEl.selectionEnd) return;
+    /* Ctrl-C: if the terminal has a drag-selection, copy it; else
+     * clear the current prompt line. */
+    const sel = term && term.selectionText && term.selectionText();
+    if (sel && sel.length > 0 && navigator.clipboard) {
+      ev.preventDefault();
+      void navigator.clipboard.writeText(sel).catch(() => { /* ignore */ });
+      return;
+    }
+    ev.preventDefault();
+    cmdEl.value = '';
+    histIdx = -1;
+    editorEcho();
+    return;
+  }
+  if (ev.key === 'u' && ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    ev.preventDefault();
+    cmdEl.value = '';
+    editorEcho();
+    return;
+  }
+  if (ev.key === 'w' && ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    ev.preventDefault();
+    cmdEl.value = cmdEl.value.replace(/\s*\S+$/, '');
+    editorEcho();
+    return;
+  }
+  /* Everything else (printable, Backspace, Delete, arrows for cursor
+   * movement, Home/End) falls through to the native input; we repaint
+   * in the 'input' and 'keyup' listeners below. */
+});
+cmdEl.addEventListener('input', () => editorEcho());
+cmdEl.addEventListener('keyup', (ev) => {
+  /* Cursor-moving keys don't fire 'input' because they don't change
+   * .value — repaint so the terminal cursor tracks. */
+  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight' ||
+      ev.key === 'Home' || ev.key === 'End') {
+    editorEcho();
+  }
+});
+
+/* Any stray keypress outside #cmd (toolbar had focus, user clicked
+ * nowhere) refocuses the sink. Keeps typing-just-works even when the
+ * user wandered off. */
+document.addEventListener('keydown', (ev) => {
+  if (ev.target === cmdEl) return;
+  if (ev.target && ev.target.closest &&
+      (ev.target.closest('#crt-panel') || ev.target.closest('#bar') ||
+       ev.target.matches('input, select, textarea, button')))
+    return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.key.length !== 1 && !['Backspace','Enter','ArrowUp','ArrowDown'].includes(ev.key)) return;
+  cmdEl.focus();
+});
+
+Object.defineProperty(window, '__eigenLog', {
+  get() { return transcript; },
+  configurable: true,
+});
+window.__eigenSend = (line) => editorSubmit(String(line ?? ''));
+/* Test hook: shove bytes into the same path a real MOO notify takes
+ * (OOB stripping + MCP + legacy-edit + terminal write). Production
+ * code never calls this. */
+window.__eigenNotify = (bytes) => write(String(bytes ?? ''));
+window.__eigenConsole = 'log';
+
+if (crt && crtPanelEl) {
+  mountCrtPanel(crtPanelEl, crt, () => { persistCrt(); paintCrt(); });
+}
+if (crtEl) {
+  crtEl.addEventListener('click', () => {
+    if (!crt) return;
+    crt.enabled = !crt.enabled;
+    persistCrt();
+    paintCrt();
+  });
+}
+
+const themePickerEl = document.getElementById('theme-picker');
+
+async function populateThemePicker() {
+  if (!themePickerEl) return;
+  let index;
+  try { index = await loadThemesIndex(); }
+  catch (err) { console.error('[eigenmoo] themes index', err); return; }
+  /* Build an <optgroup>-per-family dropdown so 326 entries stay browsable. */
+  const byFamily = new Map();
+  for (const entry of index) {
+    if (!byFamily.has(entry.family)) byFamily.set(entry.family, []);
+    byFamily.get(entry.family).push(entry);
+  }
+  const frag = document.createDocumentFragment();
+  for (const [family, entries] of Array.from(byFamily).sort((a, b) => a[0].localeCompare(b[0]))) {
+    const group = document.createElement('optgroup');
+    group.label = family;
+    /* Order variants: dark (unnamed), Contrast, Light. */
+    const order = (v) => v === '' ? 0 : v === 'Contrast' ? 1 : 2;
+    for (const e of entries.sort((a, b) => order(a.variant) - order(b.variant))) {
+      const opt = document.createElement('option');
+      opt.value = e.slug;
+      opt.textContent = e.variant ? family + ' (' + e.variant + ')' : family;
+      group.appendChild(opt);
+    }
+    frag.appendChild(group);
+  }
+  themePickerEl.replaceChildren(frag);
+  /* Fall back to the default slug if the saved one isn't in the index
+   * (someone deleted a .tmTheme since last session). */
+  if (!index.some((e) => e.slug === themeSlug)) themeSlug = DEFAULT_THEME_SLUG;
+  themePickerEl.value = themeSlug;
+  themePickerEl.addEventListener('change', () => {
+    void applyThemeBySlug(themePickerEl.value);
+  });
+}
+if (crtTuneEl && crtPanelEl) {
+  crtTuneEl.addEventListener('click', () => {
+    crtPanelEl.classList.toggle('open');
+  });
+}
+
+/* Settings drawer: slide-in panel holding theme + display + status. */
+function setSettingsOpen(open) {
+  document.body.classList.toggle('settings-open', !!open);
+  if (gearBtnEl) {
+    gearBtnEl.classList.toggle('on', !!open);
+    gearBtnEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+}
+if (gearBtnEl) {
+  gearBtnEl.addEventListener('click', () => {
+    setSettingsOpen(!document.body.classList.contains('settings-open'));
+  });
+}
+if (settingsCloseEl) settingsCloseEl.addEventListener('click', () => setSettingsOpen(false));
+if (settingsScrimEl) settingsScrimEl.addEventListener('click', () => setSettingsOpen(false));
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && document.body.classList.contains('settings-open')) {
+    setSettingsOpen(false);
+  }
+});
+/* Populate the theme dropdown eagerly (326 entries, single JSON fetch) and
+ * paint the chrome variables right away so the page retints even if
+ * Spiritty boot ends up on the #log fallback. The host palette update
+ * still waits for Spiritty — see bootSpiritty. */
+void populateThemePicker();
+void applyThemeBySlug(themeSlug);
+
+/* Mount the editor pane. Its API is exposed as window.__eigenEditor so
+ * MCP (Phase E) and smokes (Phase G) can drive it, and the controller
+ * gets fed back to theme.js so Rainglow's CM6 extension applies. */
+let editorPane = null;
+(async () => {
+  try {
+    editorPane = await initEditorPane({
+      mountEl: editorMountEl,
+      tabsEl: editorTabsEl,
+      statusEl: editorStatusEl,
+      saveBtn: editorSaveBtnEl,
+      closeBtn: editorCloseBtnEl,
+      onTabsChange: (count) => {
+        document.body.classList.toggle('editor-empty', count === 0);
+        if (count === 0 && mobile?.current() === 'editor') mobile.show('term');
+        requestAnimationFrame(() => fitTerm());
+      },
+      onExpandPane: () => {
+        if (split && split.isCollapsed()) {
+          split.setCollapsed(false);
+          paintLayoutBtn();
+          fitTerm();
+        }
+      },
+      onMobileSwitchToEditor: () => {
+        if (mobile && matchMedia('(max-width: 800px), (pointer: coarse)').matches) {
+          mobile.show('editor');
+        }
+      },
+    });
+    editorCtl = editorPane.controller;
+    editorCtl.setOption('fontSize', editorFontPx);
+    window.__eigenEditor = editorPane;
+    /* Drain any simpleedit.content frames that arrived before the pane
+     * was ready. First-connect handshake order in the wild is: MCP
+     * hello → negotiate → user hits @edit → content frame; if the user
+     * is quick, that chain can race the editor's lazy mount. */
+    while (pendingSimpleEdits.length) {
+      openSimpleEdit(pendingSimpleEdits.shift());
+    }
+    /* Re-apply the current theme now that the editor controller exists —
+     * this picks up its themeExtension and paints the CM6 panel. */
+    if (currentThemeXml) {
+      const mcs = await ensureMcsLoaded();
+      if (mcs) applyPageTheme({ xml: currentThemeXml, host: term,
+                                editor: editorCtl, mcs });
+    }
+  } catch (err) {
+    console.error('[eigenmoo] editor pane boot', err);
+    if (editorMountEl) editorMountEl.textContent = 'Editor unavailable: ' +
+      (err && err.message ? err.message : err);
+  }
+})();
+
+try {
+  document.body.classList.add('gpu');
+  await new Promise((r) => requestAnimationFrame(r));
+  term = await bootSpiritty();
+  window.__eigenConsole = 'escapade';
+  window.__eigenTerm = term;
+  fitTerm();
+  paintCrt();
+  hostLog('ESCapade GPU console', term.version());
+  cmdEl.focus();
+} catch (err) {
+  console.warn('ESCapade unavailable, using text console', err);
+  document.body.classList.remove('gpu');
+  window.__eigenConsole = 'log';
+  term = null;
+  write('ESCapade GPU console unavailable (' + (err && err.message ? err.message : err) + ').\r\nText console active.\r\n');
+}
+
+hostLog('loading EigenMOO');
+
+Module = await createEigenMOO({
+  onNotify(t) {
+    try { write(t); }
+    catch (err) { console.error('[eigenmoo] onNotify', err); }
+  },
+  onPanic(msg) { showPanic(msg); },
+  print(s) { console.log(s); },
+  printErr(s) { console.warn(s); },
+});
+/* Exposed for smoke tests that need to spy on wasm calls; the production
+ * UI never reaches for it. */
+window.__eigenModule = Module;
+
+let saved = null;
+if (!fresh && !persistOff)
+  saved = await persist.load(dbSpec);
+
+const fetchUrl = resolveDbUrl(dbSpec);
+
+function startCore(bytes) {
+  const ptr = Module._malloc(bytes.length);
+  Module.HEAPU8.set(bytes, ptr);
+  const rc = Module._eigen_start(ptr, bytes.length);
+  Module._free(ptr);
+  return rc;
+}
+
+async function fetchCore() {
+  hostLog('loading database', fetchUrl);
+  const res = await fetch(fetchUrl);
+  if (!res.ok) { write('fetch failed: ' + res.status + ' ' + fetchUrl + '\r\n'); throw new Error('db'); }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  hostLog('loaded', bytes.length, 'bytes from', fetchUrl);
+  return bytes;
+}
+
+let db;
+let restored = false;
+if (!fresh && saved?.core) {
+  db = saved.core;
+  hostLog('restored', saved.url || dbSpec, 'from', saved.backend, db.length, 'bytes');
+  appendTranscript('restored ' + (saved.url || dbSpec) + ' from ' + saved.backend +
+    ' (' + db.length + ' bytes)\n');
+  restored = true;
+} else {
+  db = await fetchCore();
+}
+
+let rc = startCore(db);
+if (rc !== 0 && restored) {
+  hostLog('restored snapshot failed, loading original', fetchUrl);
+  appendTranscript('restored snapshot failed; loading original database\n');
+  saved = null;
+  restored = false;
+  db = await fetchCore();
+  rc = startCore(db);
+}
+if (rc !== 0) { write('eigen_start failed: ' + rc + '\r\n'); throw new Error('start'); }
+fitTerm();
+try {
+  if (!fresh && saved?.files) restoreFilesToFS(Module.FS, saved.files);
+} catch (err) {
+  hostLog('file restore failed', err && err.message ? err.message : err);
+}
+
+let persistName = persistOff ? 'off' : (persist.available ? 'pending' : 'none');
+persistEl.textContent = persistName;
+persistEl.className = persistName === 'none' || persistName === 'off' ? '' : 'ok';
+
+let checkpointInFlight = false;
+async function runCheckpoint() {
+  if (!wasmLive || checkpointInFlight) return -1;
+  checkpointInFlight = true;
+  let size = -1;
+  try {
+    withWasm('checkpoint', () => { size = Module._eigen_checkpoint(); });
+  } finally {
+    checkpointInFlight = false;
+  }
+  return size;
+}
+
+async function checkpoint() {
+  if (persistOff) return;
+  const size = await runCheckpoint();
+  if (size < 0) return;
+  const snap = snapshotFromFS(Module.FS);
+  snap.url = dbSpec;
+  const backend = await persist.save(snap);
+  if (backend) {
+    persistName = backend;
+    persistEl.textContent = backend;
+    persistEl.className = 'ok';
+  }
+}
+window.__eigenCheckpoint = checkpoint;
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function stampNow() {
+  const d = new Date();
+  return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' +
+         pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+}
+
+async function saveDb() {
+  const btn = document.getElementById('save-db');
+  if (btn) btn.disabled = true;
+  try {
+    const size = await runCheckpoint();
+    if (size < 0) {
+      write('\r\n*** save .db: checkpoint failed\r\n');
+      return;
+    }
+    const bytes = Module.FS.readFile('/core.db');
+    const blob = new Blob([bytes], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'core-' + stampNow() + '.db';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    hostLog('saved core-' + stampNow() + '.db (' + size + ' bytes)');
+  } catch (err) {
+    console.error('[eigenmoo] saveDb', err);
+    write('\r\n*** save .db: ' + (err && err.message ? err.message : err) + '\r\n');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.__eigenSaveDb = saveDb;
+document.getElementById('save-db')?.addEventListener('click', saveDb);
+
+function pump() {
+  if (!wasmLive) return;
+  withWasm('pump', () => { Module._eigen_pump(0); });
+  if (wasmLive) requestAnimationFrame(pump);
+}
+for (let i = 0; i < 12; i++) {
+  if (!wasmLive) break;
+  withWasm('pump', () => { Module._eigen_pump(0); });
+}
+requestAnimationFrame(pump);
+if (!persistOff) await checkpoint();
+
+window.__eigenReady = true;
+hostLog('ready. telnet loopback is live; ;expr is wizard eval after login.');
+hostLog('curl() uses window.fetch. fileio uses MEMFS /files (persisted).');
+hostLog('?db=gh:user/repo@ref/path.db  ?fresh=1 skips a saved world.  ?shader=0 disables CRT.');
+cmdEl.focus();
+/* Paint the initial prompt line — the MOO welcome has already printed
+ * via onNotify's write() path, which redraws the prompt after itself,
+ * but if no welcome text arrived the prompt wouldn't have shown yet. */
+if (term) editorEcho();
+setInterval(checkpoint, 30000);
+addEventListener('pagehide', () => { checkpoint(); });
+addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') checkpoint();
+});
