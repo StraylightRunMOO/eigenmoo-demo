@@ -1,0 +1,38 @@
+** LambdaMOO Database, Format Version 1 **
+1
+2
+0
+1
+0
+#0
+System Object
+
+23
+0
+-1
+-1
+-1
+-1
+-1
+-1
+2
+do_start_script
+0
+173
+-1
+do_login_command
+0
+173
+-1
+0
+0
+#0:0
+callers() && raise(E_PERM);
+return eval(@args);
+.
+#0:1
+return #0;
+.
+0 clocks
+0 queued tasks
+0 suspended tasks
