@@ -1,4 +1,5 @@
 Dependency sources and immutable pins are recorded in cmake/FetchDependencies.cmake.
+nlohmann/json is not a dependency of this release.
 
 Memento: https://github.com/StraylightRunMOO/memento
 Version 3.1.1, commit 5d61027fe061675b2945d6c5ae9a8c465cb16ada.
