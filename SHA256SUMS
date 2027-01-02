@@ -5,7 +5,7 @@ e453a0d4f837db9969e2fa00250c3a58aafcf0d843d96495c1dd81924ebf4747  ./LambdaCore-l
 5fcc7c93effe09f5d50ce7c7bf1860c2b805519599363726081d753504157e2c  ./eigencore.db
 994ceaefe58eb9917f58a8046634a3f2c98bdf16c604f3112e4b813b5eee8e3a  ./eigenmoo.js
 098793d77d227e5a2b0b4637307a1ebfd610aebc9852a0f14c85f48521eb5407  ./eigenmoo.wasm
-53d28c1873baf2bbdc209be61c844f94f06425e740f37c7fb2b3e44f7267942d  ./index.html
+069120ee8e1ab76edd4445fbd325d4e13ed19e7cc1d9a2c14d82b0445bb3a274  ./index.html
 1c3c40877cbc5362713c88eaade8c426016e456981d9afaa0b679659f115930b  ./vendor/crt-shader/LICENSE
 77e85cccaa01b040196a852ef152964375e098139f1008c975b8af5b2e401634  ./vendor/crt-shader/NOTICE.md
 507a6bac903d61ef66d2ac774bbdfde60857770cd030d87fdcf465c6f1f0e90d  ./vendor/escapade/LICENSE
@@ -345,4 +345,4 @@ be6bbc9970231f46e99e71ebabf224209d1400f0a1b4b868a8f6ab2e93928081  ./vendor/theme
 8b11e4782204085252f1657698f72024b0e1e125c307f621b369fdc5f5a941e3  ./vendor/themes/rainglow/Zacks (rainglow).tmTheme
 4bea212cd7ca092279cc98307ad50bac692c9e0b6d925deb04f0b9986e687047  ./vendor/themes/rainglow/Zacks Contrast (rainglow).tmTheme
 453929185851bf861a7fa1653327bb9f89acccb373a4eafff13f2545c15f4ad8  ./vendor/themes/rainglow/Zacks Light (rainglow).tmTheme
-f795b58849678c3f15ddbad8b68fdebb0ca1ad9d5d7b175a3d0544ccc8506255  ./version.json
+23e780c9629fbf6e4a731e2cbc808331646fc931d25cb5bdd43ab141d0babd6d  ./version.json
